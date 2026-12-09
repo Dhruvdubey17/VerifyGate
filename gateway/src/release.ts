@@ -12,7 +12,8 @@ const SCHEMA = "verifygate.release/v1";
 export type Release = {
   schema: string;
   mode: string;
-  mr_enclave: string;
+  mr_enclave?: string;
+  dev_measurement?: string;
   [field: string]: unknown;
 };
 
