@@ -34,6 +34,8 @@ RUN curl --fail --location --retry 3 --no-progress-meter -o /llama.tar.gz \
 WORKDIR /src
 # GGML_NATIVE=OFF so the build machine's CPU never changes the binary. LLAMA_USE_PREBUILT_UI=OFF
 # because it downloads the newest web UI at build time; the server runs with --no-webui anyway.
+# -j 2 because the compiler segfaulted twice at -j 4 under qemu. The job count leaves the binary
+# as it is.
 RUN if [ "$TARGETARCH" = amd64 ]; then \
       X86="-DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON"; \
     fi \
@@ -41,7 +43,7 @@ RUN if [ "$TARGETARCH" = amd64 ]; then \
       -DLLAMA_OPENSSL=ON -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF \
       -DLLAMA_USE_PREBUILT_UI=OFF $X86 \
       -DCMAKE_C_FLAGS=-ffile-prefix-map=/src=. -DCMAKE_CXX_FLAGS=-ffile-prefix-map=/src=. \
- && cmake --build build --target llama-server -j 4 \
+ && cmake --build build --target llama-server -j 2 \
  && strip build/bin/llama-server
 
 FROM base
