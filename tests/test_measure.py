@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from verifygate.measure import Measurement, read_sigstruct
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -23,3 +25,10 @@ def test_the_fields_read_from_a_sigstruct_match_gramines_own_view() -> None:
     expected = gramine_view((FIXTURES / "tiny.sigstruct.json").read_text())
 
     assert read_sigstruct(sig) == expected
+
+
+def test_a_sigstruct_one_byte_short_is_refused() -> None:
+    sig = (FIXTURES / "tiny.sig").read_bytes()
+
+    with pytest.raises(ValueError, match="is 1808 bytes, not 1807"):
+        read_sigstruct(sig[:-1])

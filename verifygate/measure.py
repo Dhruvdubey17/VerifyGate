@@ -5,6 +5,7 @@ import struct
 from dataclasses import dataclass
 
 # Offsets from the Intel SDM's SIGSTRUCT layout (Table 35-21), the same ones Gramine 1.9 uses.
+SIGSTRUCT_SIZE = 1808
 MODULUS = slice(128, 512)
 ENCLAVE_HASH = slice(960, 992)
 ISV_PROD_ID_AND_SVN = slice(1024, 1028)
@@ -19,6 +20,8 @@ class Measurement:
 
 
 def read_sigstruct(data: bytes) -> Measurement:
+    if len(data) != SIGSTRUCT_SIZE:
+        raise ValueError(f"a SIGSTRUCT is {SIGSTRUCT_SIZE} bytes, not {len(data)}")
     isv_prod_id, isv_svn = struct.unpack("<HH", data[ISV_PROD_ID_AND_SVN])
     return Measurement(
         mr_enclave=data[ENCLAVE_HASH].hex(),
