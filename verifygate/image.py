@@ -2,10 +2,12 @@
 function (a command in, its stdout out); gives back the image tag, then its release.json dict."""
 
 import hashlib
+import json
 from collections.abc import Callable
 from pathlib import Path
 
-from verifygate.release import LLAMA_CPP, MODEL
+from verifygate.measure import dev_measurement, read_sigstruct
+from verifygate.release import LLAMA_CPP, MODEL, make_release
 
 type Run = Callable[[list[str]], bytes]
 
@@ -19,6 +21,19 @@ UBUNTU_IMAGE = (
 # Gramine runs only on x86_64, so the arm64 image is the dev server.
 BASES = {"linux/amd64": GRAMINE_IMAGE, "linux/arm64": UBUNTU_IMAGE}
 REVISION_LABEL = "org.opencontainers.image.revision"
+# What a dev measurement hashes. The arguments and environment come from the image's config.
+DEV_MEASURED_FILES = ["/usr/local/bin/llama-server", "/models/model.gguf"]
+# Runs in the amd64 image, so the files Gramine hashes are the ones the image holds. The signing key
+# is made once into data/keys/. Logs go to stderr; the SIGSTRUCT is the only thing on stdout.
+SIGN_ENCLAVE = """
+set -e
+cd /tmp
+[ -f /keys/enclave-key.pem ] || gramine-sgx-gen-private-key /keys/enclave-key.pem >&2
+gramine-manifest /image/llama.manifest.template llama.manifest >&2
+gramine-sgx-sign --manifest llama.manifest --output llama.manifest.sgx --sigfile llama.sig \\
+  --key /keys/enclave-key.pem >&2
+cat llama.sig
+"""
 
 
 def fetch_model(model: dict[str, str], path: Path, run: Run) -> None:
@@ -63,3 +78,30 @@ def build_image(platform: str, root: Path, no_cache: bool, run: Run) -> str:
         str(root / "image"),
     ])  # fmt: skip
     return tag
+
+
+def measure_image(tag: str, root: Path, run: Run) -> dict:
+    image = json.loads(run(["docker", "image", "inspect", tag]))[0]
+    config = image["Config"]
+    commit = config["Labels"][REVISION_LABEL]
+    match image["Architecture"]:
+        case "amd64":
+            keys = root / "data" / "keys"
+            keys.mkdir(parents=True, exist_ok=True)
+            sig = run([
+                "docker", "run", "--rm", "--platform", "linux/amd64",
+                "-v", f"{keys}:/keys", "-v", f"{root / 'image'}:/image:ro",
+                "--entrypoint", "/bin/sh", tag, "-c", SIGN_ENCLAVE,
+            ])  # fmt: skip
+            return make_release(read_sigstruct(sig), image["Id"], commit)
+        case "arm64":
+            sums = run([
+                "docker", "run", "--rm", "--platform", "linux/arm64",
+                "--entrypoint", "sha256sum", tag, *DEV_MEASURED_FILES,
+            ])  # fmt: skip
+            files = {path: digest for digest, path in map(str.split, sums.decode().splitlines())}
+            argv = [*config["Entrypoint"], *config["Cmd"]]
+            env = dict(variable.split("=", 1) for variable in config["Env"])
+            return make_release(dev_measurement(files, argv, env), image["Id"], commit)
+        case other:
+            raise ValueError(f"{tag} is a {other} image, not amd64 or arm64")
