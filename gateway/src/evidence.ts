@@ -1,18 +1,27 @@
-// Takes the server's TLS cert (DER) and what to check it against: the release, a dev root key, the policy.
-// Gives back the facts it checked and sha256 of the cert's public key, or the reason it refused. No I/O.
-import { createHash, type KeyObject, verify, X509Certificate } from "node:crypto";
+// Takes the server's TLS cert (DER) and what to check it against: Intel's collateral or a dev root
+// key, the TCB policy, the release and a time. Gives back the facts it checked and sha256 of the
+// cert's public key, or the reason it refused. No I/O.
+import { createHash, createPublicKey, type KeyObject, timingSafeEqual, verify } from "node:crypto";
 import { AsnConvert } from "@peculiar/asn1-schema";
 import { Certificate } from "@peculiar/asn1-x509";
+import { type Collateral, verify as dcapVerify } from "@phala/dcap-qvl";
 import type { Release } from "./release.ts";
 
 // The same OID as verifygate/devevidence.py: 2.25 plus UUID 8445b24e-2dd6-4b1b-aaa8-e7e6fe34f53c.
 const DEV_EVIDENCE_OID = "2.25.175819980389739814694828628822258414908";
 // Gramine 1.9 ra_tls.h, the raw DCAP quote.
+// shortcut: reads Gramine's legacy quote OID, which Gramine marks for removal; switch to the TCG DICE tagged evidence when a Gramine release drops it.
 const SGX_QUOTE_OID = "1.2.840.113741.1337.6";
+// Statuses no --allow-tcb can accept: the platform is missing fixes Intel has already shipped.
+const NEVER_ALLOWED_TCB = ["OutOfDate", "OutOfDateConfigurationNeeded", "Revoked"];
+// SGX ATTRIBUTES.FLAGS bit 1. A debug enclave's memory can be read with a debugger.
+const DEBUG_FLAG = 0x02;
 
-export type Trust = { devRoot?: KeyObject };
+export type Trust = { collateral?: Collateral; devRoot?: KeyObject };
 export type Policy = { allowTcb: string[] };
-export type Facts = { kind: "dev"; measurement: string };
+export type Facts =
+  | { kind: "sgx"; mrEnclave: string; tcbStatus: string; advisoryIds: string[] }
+  | { kind: "dev"; measurement: string };
 export type Evidence =
   | { ok: true; facts: Facts; spkiSha256: string }
   | { ok: false; reason: string };
@@ -20,9 +29,10 @@ export type Evidence =
 export function checkEvidence(
   certDer: Buffer,
   trust: Trust,
-  _policy: Policy,
+  policy: Policy,
   release: Release,
-  _now: Date,
+  now: Date,
+  verifyQuote = dcapVerify,
 ): Evidence {
   try {
     const { spkiSha256, evidence } = readCert(certDer);
@@ -34,10 +44,12 @@ export function checkEvidence(
     }
     const [{ oid, value }] = evidence;
     switch (oid) {
-      case DEV_EVIDENCE_OID:
+      case SGX_QUOTE_OID: {
+        const facts = checkQuote(value, trust, policy, release, now, verifyQuote, spkiSha256);
+        return { ok: true, facts, spkiSha256 };
+      }
+      default: // DEV_EVIDENCE_OID, the only other extension readCert keeps
         return { ok: true, facts: checkDevEvidence(value, trust, release, spkiSha256), spkiSha256 };
-      default:
-        return { ok: false, reason: "SGX quotes are not checked yet" };
     }
   } catch (error) {
     return { ok: false, reason: (error as Error).message };
@@ -50,9 +62,15 @@ function readCert(certDer: Buffer): {
 } {
   let spki: Buffer;
   let certificate: Certificate;
+  // Not X509Certificate: it reads PEM first, and a quote carries Intel's PCK chain as PEM text.
   try {
-    spki = new X509Certificate(certDer).publicKey.export({ type: "spki", format: "der" });
     certificate = AsnConvert.parse(certDer, Certificate);
+    const der = Buffer.from(AsnConvert.serialize(certificate.tbsCertificate.subjectPublicKeyInfo));
+    // Exported again so the bytes are the ones a TLS socket's peer cert gives for the same key.
+    spki = createPublicKey({ key: der, format: "der", type: "spki" }).export({
+      type: "spki",
+      format: "der",
+    });
   } catch (error) {
     throw new Error(`the server's cert can't be read: ${(error as Error).message}`);
   }
@@ -65,6 +83,57 @@ function readCert(certDer: Buffer): {
       value: Buffer.from(extension.extnValue.buffer),
     }));
   return { spkiSha256: createHash("sha256").update(spki).digest("hex"), evidence };
+}
+
+function checkQuote(
+  quote: Buffer,
+  trust: Trust,
+  policy: Policy,
+  release: Release,
+  now: Date,
+  verifyQuote: typeof dcapVerify,
+  spkiSha256: string,
+): Facts {
+  if (release.mode !== "sgx") {
+    throw new Error("an SGX quote is refused for a dev release, which names no enclave");
+  }
+  if (trust.collateral === undefined) {
+    throw new Error("an SGX quote needs Intel's collateral to check it");
+  }
+  // Checks the PCK chain to Intel's root, the QE report, the quote signature, TCB info, QE
+  // identity and the CRLs, all at `now`.
+  let verified: ReturnType<typeof dcapVerify>;
+  try {
+    verified = verifyQuote(quote, trust.collateral, now.getTime() / 1000);
+  } catch (error) {
+    throw new Error(`quote refused: ${(error as Error).message}`);
+  }
+  const report = verified.report.asSgx();
+  if (report === null) {
+    throw new Error("quote refused: it is not an SGX enclave quote");
+  }
+  const { status, advisory_ids: advisoryIds } = verified;
+  if (NEVER_ALLOWED_TCB.includes(status)) {
+    throw new Error(`TCB status ${status} is never allowed`);
+  }
+  if (status !== "UpToDate" && !policy.allowTcb.includes(status)) {
+    throw new Error(
+      `TCB status ${status} is not allowed (advisories ${advisoryIds.join(", ") || "none"})`,
+    );
+  }
+  if (report.attributes[0] & DEBUG_FLAG) {
+    throw new Error("the enclave has the debug bit set, so its memory can be read from outside");
+  }
+  const mrEnclave = Buffer.from(report.mrEnclave).toString("hex");
+  if (mrEnclave !== release.mr_enclave) {
+    throw new Error(`enclave ${mrEnclave} is not the release's ${release.mr_enclave}`);
+  }
+  // Gramine's RA-TLS puts sha256 of the cert's SPKI in the first half and zeros in the second.
+  const expected = Buffer.concat([Buffer.from(spkiSha256, "hex"), Buffer.alloc(32)]);
+  if (!timingSafeEqual(Buffer.from(report.reportData), expected)) {
+    throw new Error(`the quote's report data is not sha256 of the cert key ${spkiSha256}`);
+  }
+  return { kind: "sgx", mrEnclave, tcbStatus: status, advisoryIds };
 }
 
 function checkDevEvidence(

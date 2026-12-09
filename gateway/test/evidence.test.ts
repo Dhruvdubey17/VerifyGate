@@ -1,6 +1,8 @@
-// The evidence check on certs made here: dev evidence signed by a test root, and no or both kinds.
+// The evidence check on certs made here: the real dcap-qvl sample quote at a fixed time, dev evidence
+// signed by a test root, and certs with no, both or broken evidence.
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, type KeyObject, sign } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { AsnConvert, OctetString } from "@peculiar/asn1-schema";
 import {
@@ -14,6 +16,7 @@ import {
   Validity,
   Version,
 } from "@peculiar/asn1-x509";
+import { type Collateral, Quote, type VerifiedReport } from "@phala/dcap-qvl";
 import { checkEvidence } from "../src/evidence.ts";
 import type { Release } from "../src/release.ts";
 
@@ -214,4 +217,218 @@ test("bytes that are not a cert are refused", () => {
 
   assert.equal(result.ok, false);
   assert.match((result as { reason: string }).reason, /^the server's cert can't be read/);
+});
+
+// dcap-qvl's sample/sgx_quote and its collateral (fixtures/SOURCES.md), valid on this date.
+const FIXTURES = new URL("fixtures/", import.meta.url);
+const SAMPLE_QUOTE = readFileSync(new URL("sgx_quote", FIXTURES));
+const COLLATERAL: Collateral = JSON.parse(
+  readFileSync(new URL("sgx_quote_collateral.json", FIXTURES), "utf8"),
+);
+const VERIFIED_AT = new Date("2025-07-01T00:00:00Z");
+const SAMPLE_MR_ENCLAVE = "33d8736db756ed4997e04ba358d27833188f1932ff7b1d156904d3f560452fbb";
+const SAMPLE_RELEASE: Release = { ...SGX_RELEASE, mr_enclave: SAMPLE_MR_ENCLAVE };
+const SAMPLE_TCB = { allowTcb: ["ConfigurationAndSWHardeningNeeded"] };
+// Offsets in a v3 quote: a 48-byte header, then the enclave report.
+const ATTRIBUTES_OFFSET = 48 + 48;
+const REPORT_DATA_OFFSET = 48 + 320;
+
+function quoteCert(quote: Buffer): Buffer {
+  return testCert(SERVER, [{ oid: SGX_QUOTE_OID, value: quote }]);
+}
+
+// Stands in for dcap-qvl's verify where a patched quote would fail its signature first.
+function passingVerify(status: string) {
+  return (quote: Buffer | Uint8Array) =>
+    ({ status, advisory_ids: [], report: Quote.parse(quote).report }) as unknown as VerifiedReport;
+}
+
+test("the sample quote verifies at the fixed time and its TCB status is refused by default", () => {
+  const cert = quoteCert(SAMPLE_QUOTE);
+
+  const result = checkEvidence(
+    cert,
+    { collateral: COLLATERAL },
+    NO_TCB,
+    SAMPLE_RELEASE,
+    VERIFIED_AT,
+  );
+
+  assert.deepEqual(result, {
+    ok: false,
+    reason:
+      "TCB status ConfigurationAndSWHardeningNeeded is not allowed (advisories INTEL-SA-00289, INTEL-SA-00615)",
+  });
+});
+
+test("with --allow-tcb ConfigurationAndSWHardeningNeeded the sample quote is refused only because its report data is not the cert key", () => {
+  const cert = quoteCert(SAMPLE_QUOTE);
+
+  const result = checkEvidence(
+    cert,
+    { collateral: COLLATERAL },
+    SAMPLE_TCB,
+    SAMPLE_RELEASE,
+    VERIFIED_AT,
+  );
+
+  assert.deepEqual(result, {
+    ok: false,
+    reason: `the quote's report data is not sha256 of the cert key ${spkiSha256(SERVER)}`,
+  });
+});
+
+test("a quote whose MRENCLAVE is not the release's is refused", () => {
+  const cert = quoteCert(SAMPLE_QUOTE);
+
+  const result = checkEvidence(
+    cert,
+    { collateral: COLLATERAL },
+    SAMPLE_TCB,
+    SGX_RELEASE,
+    VERIFIED_AT,
+  );
+
+  assert.deepEqual(result, {
+    ok: false,
+    reason: `enclave ${SAMPLE_MR_ENCLAVE} is not the release's ${"3f".repeat(32)}`,
+  });
+});
+
+test("a quote with one byte flipped is refused", () => {
+  const flipped = Buffer.from(SAMPLE_QUOTE);
+  flipped[REPORT_DATA_OFFSET] ^= 1;
+
+  const result = checkEvidence(
+    quoteCert(flipped),
+    { collateral: COLLATERAL },
+    SAMPLE_TCB,
+    SAMPLE_RELEASE,
+    VERIFIED_AT,
+  );
+
+  assert.deepEqual(result, {
+    ok: false,
+    reason: "quote refused: ISV enclave report signature is invalid",
+  });
+});
+
+for (const [when, part] of [
+  ["2025-07-19T10:10:00Z", "QE Identity expired"],
+  ["2025-07-20T00:00:00Z", "CRL is expired"],
+]) {
+  test(`collateral checked at ${when}, past its nextUpdate, is refused`, () => {
+    const result = checkEvidence(
+      quoteCert(SAMPLE_QUOTE),
+      { collateral: COLLATERAL },
+      SAMPLE_TCB,
+      SAMPLE_RELEASE,
+      new Date(when),
+    );
+
+    assert.deepEqual(result, { ok: false, reason: `quote refused: ${part}` });
+  });
+}
+
+test("a quote from an enclave with the debug bit set is refused", () => {
+  const debug = Buffer.from(SAMPLE_QUOTE);
+  debug[ATTRIBUTES_OFFSET] |= 0x02;
+
+  const result = checkEvidence(
+    quoteCert(debug),
+    { collateral: COLLATERAL },
+    NO_TCB,
+    SAMPLE_RELEASE,
+    VERIFIED_AT,
+    passingVerify("UpToDate"),
+  );
+
+  assert.deepEqual(result, {
+    ok: false,
+    reason: "the enclave has the debug bit set, so its memory can be read from outside",
+  });
+});
+
+test("an OutOfDate TCB is refused even when --allow-tcb names it", () => {
+  const result = checkEvidence(
+    quoteCert(SAMPLE_QUOTE),
+    { collateral: COLLATERAL },
+    { allowTcb: ["OutOfDate"] },
+    SAMPLE_RELEASE,
+    VERIFIED_AT,
+    passingVerify("OutOfDate"),
+  );
+
+  assert.deepEqual(result, { ok: false, reason: "TCB status OutOfDate is never allowed" });
+});
+
+test("a quote whose report data is the cert key passes and gives back what it checked", () => {
+  const bound = Buffer.from(SAMPLE_QUOTE);
+  Buffer.from(spkiSha256(SERVER), "hex").copy(bound, REPORT_DATA_OFFSET);
+  bound.fill(0, REPORT_DATA_OFFSET + 32, REPORT_DATA_OFFSET + 64);
+
+  const result = checkEvidence(
+    quoteCert(bound),
+    { collateral: COLLATERAL },
+    NO_TCB,
+    SAMPLE_RELEASE,
+    VERIFIED_AT,
+    passingVerify("UpToDate"),
+  );
+
+  assert.deepEqual(result, {
+    ok: true,
+    facts: { kind: "sgx", mrEnclave: SAMPLE_MR_ENCLAVE, tcbStatus: "UpToDate", advisoryIds: [] },
+    spkiSha256: spkiSha256(SERVER),
+  });
+});
+
+test("a quote whose report data has the cert key but not 32 zero bytes after it is refused", () => {
+  const bound = Buffer.from(SAMPLE_QUOTE);
+  Buffer.from(spkiSha256(SERVER), "hex").copy(bound, REPORT_DATA_OFFSET);
+  bound.fill(1, REPORT_DATA_OFFSET + 32, REPORT_DATA_OFFSET + 64);
+
+  const result = checkEvidence(
+    quoteCert(bound),
+    { collateral: COLLATERAL },
+    NO_TCB,
+    SAMPLE_RELEASE,
+    VERIFIED_AT,
+    passingVerify("UpToDate"),
+  );
+
+  assert.deepEqual(result, {
+    ok: false,
+    reason: `the quote's report data is not sha256 of the cert key ${spkiSha256(SERVER)}`,
+  });
+});
+
+test("an SGX quote against a dev release is refused", () => {
+  const result = checkEvidence(
+    quoteCert(SAMPLE_QUOTE),
+    { collateral: COLLATERAL, devRoot: ROOT.publicKey },
+    SAMPLE_TCB,
+    DEV_RELEASE,
+    VERIFIED_AT,
+  );
+
+  assert.deepEqual(result, {
+    ok: false,
+    reason: "an SGX quote is refused for a dev release, which names no enclave",
+  });
+});
+
+test("an SGX quote without Intel's collateral to check it is refused", () => {
+  const result = checkEvidence(
+    quoteCert(SAMPLE_QUOTE),
+    {},
+    SAMPLE_TCB,
+    SAMPLE_RELEASE,
+    VERIFIED_AT,
+  );
+
+  assert.deepEqual(result, {
+    ok: false,
+    reason: "an SGX quote needs Intel's collateral to check it",
+  });
 });

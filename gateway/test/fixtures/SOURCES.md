@@ -28,3 +28,23 @@ writeFileSync('test/fixtures/trusted_root.json', JSON.stringify(TrustedRoot.toJS
 
 Sigstore's public data, Apache-2.0. A bundle's certificate and log entry are checked against the
 log's own timestamp, so the tests don't depend on today's date.
+
+## sgx_quote and sgx_quote_collateral.json
+
+A real SGX DCAP quote (v3, 4,600 bytes, sha256
+`f8b81014b6e443609746822194910f5dc1c92c322fa0584298d1e33e505ca3b5`) and its Intel collateral
+(14,050 bytes, sha256 `bdd694bbe50f3a2a1cfe12f9e2bd83125921107a368edcf10780a5523b8501ce`), saved
+on 2026-12-09 from dcap-qvl at commit `47ca75bbe2f1055427c712e87e8323743a474a7a`:
+
+```
+https://raw.githubusercontent.com/Phala-Network/dcap-qvl/47ca75bbe2f1055427c712e87e8323743a474a7a/sample/sgx_quote
+https://raw.githubusercontent.com/Phala-Network/dcap-qvl/47ca75bbe2f1055427c712e87e8323743a474a7a/sample/sgx_quote_collateral.json
+```
+
+The dcap-qvl repository is MIT ("Copyright (c) 2026 Phala Network"); the npm package says
+Apache-2.0. The tests check the quote at `2025-07-01T00:00:00Z`, inside the collateral's validity:
+the QE identity's nextUpdate is `2025-07-19T10:01:18Z` and the PCK CRL's is
+`2025-07-19T10:23:18Z`. At that time `@phala/dcap-qvl` 0.7.4 reports TCB status
+`ConfigurationAndSWHardeningNeeded` with advisories INTEL-SA-00289 and INTEL-SA-00615, MRENCLAVE
+`33d8736db756ed4997e04ba358d27833188f1932ff7b1d156904d3f560452fbb`, and report data
+`Hello, world!` followed by zeros, which no key made in a test matches.
