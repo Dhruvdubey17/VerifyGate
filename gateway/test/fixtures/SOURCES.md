@@ -48,3 +48,24 @@ the QE identity's nextUpdate is `2025-07-19T10:01:18Z` and the PCK CRL's is
 `ConfigurationAndSWHardeningNeeded` with advisories INTEL-SA-00289 and INTEL-SA-00615, MRENCLAVE
 `33d8736db756ed4997e04ba358d27833188f1932ff7b1d156904d3f560452fbb`, and report data
 `Hello, world!` followed by zeros, which no key made in a test matches.
+
+## dev_cert.pem and dev_root.pub
+
+A dev evidence cert written by `verifygate/devevidence.py` on 2026-12-09, so the gateway test
+reads what the Python side writes. The Ed25519 root was throwaway and its private key wasn't
+kept. Run from the repo root:
+
+```
+uv run python -c "
+from pathlib import Path
+from verifygate.devevidence import dev_cert, dev_root
+root = dev_root(Path('build/fixture-root'))
+_, cert = dev_cert(root, 'ab' * 32)
+Path('gateway/test/fixtures/dev_cert.pem').write_bytes(cert)
+Path('gateway/test/fixtures/dev_root.pub').write_bytes(Path('build/fixture-root/root.pub').read_bytes())
+"
+rm -rf build/fixture-root
+```
+
+The cert's own validity is one day, which the evidence check doesn't read: the gateway trusts the
+signed claim and pins the key, not the cert's dates.

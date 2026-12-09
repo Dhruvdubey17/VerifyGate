@@ -1,7 +1,14 @@
 // The evidence check on certs made here: the real dcap-qvl sample quote at a fixed time, dev evidence
 // signed by a test root, and certs with no, both or broken evidence.
 import assert from "node:assert/strict";
-import { createHash, generateKeyPairSync, type KeyObject, sign } from "node:crypto";
+import {
+  createHash,
+  createPublicKey,
+  generateKeyPairSync,
+  type KeyObject,
+  sign,
+  X509Certificate,
+} from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { AsnConvert, OctetString } from "@peculiar/asn1-schema";
@@ -447,4 +454,14 @@ test("the quote fixtures are byte for byte what dcap-qvl published", () => {
     sha256("sgx_quote_collateral.json"),
     "bdd694bbe50f3a2a1cfe12f9e2bd83125921107a368edcf10780a5523b8501ce",
   );
+});
+
+test("a cert written by the Python dev_cert passes with its dev root", () => {
+  const cert = new X509Certificate(readFileSync(new URL("dev_cert.pem", FIXTURES))).raw;
+  const devRoot = createPublicKey(readFileSync(new URL("dev_root.pub", FIXTURES)));
+  const release: Release = { ...DEV_RELEASE, dev_measurement: "ab".repeat(32) };
+
+  const result = checkEvidence(cert, { devRoot }, NO_TCB, release, NOW);
+
+  assert.equal(result.ok, true, (result as { reason?: string }).reason);
 });
