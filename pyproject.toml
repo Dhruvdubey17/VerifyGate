@@ -1,0 +1,50 @@
+[project]
+name = "verifygate"
+version = "0.1.0"
+description = "Builds and measures the VerifyGate server image, makes dev evidence and runs the measurements."
+authors = [{ name = "Dhruv Dubey" }]
+license = "MIT"
+requires-python = ">=3.15"
+dependencies = [
+    "cryptography>=51.0.1",
+    "httpx>=0.29.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+release = [
+    "sigstore>=4.6.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.7,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "N", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Run an opt-in group with -m, for example: uv run pytest -m docker
+addopts = [
+    "-p", "pytester", "--strict-markers",
+    "-m", "not docker and not gramine and not model and not network",
+]
+markers = [
+    "docker: needs Docker through colima",
+    "gramine: needs Gramine in an amd64 container",
+    "model: needs the real llama-server and model",
+    "network: needs the internet",
+]
