@@ -32,3 +32,12 @@ def test_a_sigstruct_one_byte_short_is_refused() -> None:
 
     with pytest.raises(ValueError, match="is 1808 bytes, not 1807"):
         read_sigstruct(sig[:-1])
+
+
+@pytest.mark.parametrize("offset", [0, 24], ids=["header", "header2"])
+def test_a_sigstruct_with_a_wrong_header_is_refused(offset: int) -> None:
+    sig = bytearray((FIXTURES / "tiny.sig").read_bytes())
+    sig[offset] ^= 0xFF
+
+    with pytest.raises(ValueError, match="not the SGX constant"):
+        read_sigstruct(bytes(sig))
