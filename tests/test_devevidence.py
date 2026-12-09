@@ -8,6 +8,7 @@ import time
 from datetime import timedelta
 from pathlib import Path
 
+import httpx
 import pytest
 from cryptography import x509
 from cryptography.exceptions import InvalidSignature
@@ -179,3 +180,51 @@ def test_dev_up_serves_the_arm64_image_over_tls_with_a_cert_for_the_images_own_m
 
     assert measurement == released["dev_measurement"]
     assert json.loads(reply.stdout)["choices"][0]["message"]["content"].strip()
+
+
+@pytest.mark.docker
+@pytest.mark.model
+def test_the_gateway_checks_the_dev_server_and_forwards_a_chat_completion_through_it(
+    tmp_path: Path,
+) -> None:
+    compose = REPO / "image" / "dev-compose.yml"
+    dev_up(compose, REPO, run_command)
+    curl = ["curl", "--silent", "--fail", "--cacert", str(REPO / "data/dev/tls/crt.pem")]
+    gateway = None
+    try:
+        release = tmp_path / "release.json"
+        release.write_text(json.dumps(measure_image("verifygate-server:arm64", REPO, run_command)))
+        for _ in range(120):
+            if subprocess.run([*curl, "https://127.0.0.1:8443/health"]).returncode == 0:
+                break
+            time.sleep(1)
+        gateway = subprocess.Popen(
+            ["node", str(REPO / "gateway/src/main.ts"), "--server", "https://127.0.0.1:8443",
+             "--release", str(release), "--dev-root", str(REPO / "data/dev/root.pub"),
+             "--listen", "127.0.0.1:18787"],
+            stdout=subprocess.PIPE, text=True,
+        )  # fmt: skip
+        assert gateway.stdout is not None
+        output = ""
+        for line in gateway.stdout:
+            output += line
+            if "listening on" in line:
+                break
+        request = {
+            "messages": [{"role": "user", "content": "Say the word yes."}],
+            "max_tokens": 8,
+            "temperature": 0,
+        }
+        reply = httpx.post("http://127.0.0.1:18787/v1/chat/completions", json=request, timeout=120)
+        gateway.terminate()
+        output += gateway.communicate(timeout=10)[0]
+    finally:
+        if gateway is not None and gateway.poll() is None:
+            gateway.kill()
+        subprocess.run(["docker", "compose", "--file", str(compose), "down"], capture_output=True)
+
+    assert reply.status_code == 200
+    assert reply.json()["choices"][0]["message"]["content"].strip()
+    assert "runs dev measurement" in output
+    assert "pinned server key sha256:" in output
+    assert gateway.returncode == 0
