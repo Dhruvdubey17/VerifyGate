@@ -3,14 +3,32 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { TrustedRoot } from "@sigstore/protobuf-specs";
-import { verifyBundle } from "../src/release.ts";
+import { readRelease, verifyBundle } from "../src/release.ts";
 
+const PREDICATE_TYPE = "https://github.com/Dhruvdubey17/VerifyGate/release/v1";
 const FIXTURES = new URL("fixtures/", import.meta.url);
 const TRUE_IDENTITY =
   "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main";
 const TRUSTED_ROOT = TrustedRoot.fromJSON(
   JSON.parse(readFileSync(new URL("trusted_root.json", FIXTURES), "utf8")),
 );
+
+// What CI signs in M10: an in-toto statement whose predicate is release.json.
+function statement(predicateType: string, release: Record<string, unknown>): Buffer {
+  return Buffer.from(
+    JSON.stringify({
+      _type: "https://in-toto.io/Statement/v1",
+      subject: [{ name: "verifygate-server", digest: { sha256: "d1".repeat(32) } }],
+      predicateType,
+      predicate: {
+        schema: "verifygate.release/v1",
+        mode: "sgx",
+        mr_enclave: "3f".repeat(32),
+        ...release,
+      },
+    }),
+  );
+}
 
 function realBundle() {
   return JSON.parse(readFileSync(new URL("npm-provenance.sigstore.json", FIXTURES), "utf8"));
@@ -64,3 +82,43 @@ test("an old-format bundle whose log entry has only a promise of inclusion is re
 
   assert.throws(() => verifyBundle(bundle, TRUE_IDENTITY, TRUSTED_ROOT), /inclusion proof/);
 });
+
+test("a signed VerifyGate statement gives back its release", () => {
+  const release = readRelease(statement(PREDICATE_TYPE, { isv_svn: 0 }));
+
+  assert.equal(release.mr_enclave, "3f".repeat(32));
+  assert.equal(release.isv_svn, 0);
+});
+
+test("a statement with another predicate type is refused", () => {
+  assert.throws(
+    () => readRelease(statement("https://slsa.dev/provenance/v1", {})),
+    /predicate type https:\/\/slsa.dev\/provenance\/v1 is not VerifyGate's/,
+  );
+});
+
+test("a statement whose release has another schema is refused", () => {
+  assert.throws(
+    () => readRelease(statement(PREDICATE_TYPE, { schema: "verifygate.release/v0" })),
+    /schema/,
+  );
+});
+
+test("a signed statement for a dev release is refused", () => {
+  assert.throws(() => readRelease(statement(PREDICATE_TYPE, { mode: "dev" })), /mode dev/);
+});
+
+const BAD_ENCLAVES: [string, unknown][] = [
+  ["in uppercase", "3F".repeat(32)],
+  ["one byte short", "3f".repeat(31)],
+  ["not hex", `${"3f".repeat(31)}zz`],
+  ["a number", 7],
+];
+for (const [what, mrEnclave] of BAD_ENCLAVES) {
+  test(`a statement whose mr_enclave is ${what} is refused`, () => {
+    assert.throws(
+      () => readRelease(statement(PREDICATE_TYPE, { mr_enclave: mrEnclave })),
+      /mr_enclave/,
+    );
+  });
+}

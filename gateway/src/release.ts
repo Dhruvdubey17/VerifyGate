@@ -1,10 +1,20 @@
 // Takes a Sigstore bundle, the expected signer identity and a trusted root.
-// Gives back the signed in-toto statement and its public-log index, or throws the reason.
+// Gives back the signed in-toto statement and its public-log index, then the release.json inside it.
+// Each step throws the reason when it refuses.
 import { bundleFromJSON } from "@sigstore/bundle";
 import type { TrustedRoot } from "@sigstore/protobuf-specs";
 import { toSignedEntity, toTrustMaterial, Verifier } from "@sigstore/verify";
 
 const GITHUB_ISSUER = "https://token.actions.githubusercontent.com";
+const PREDICATE_TYPE = "https://github.com/Dhruvdubey17/VerifyGate/release/v1";
+const SCHEMA = "verifygate.release/v1";
+
+export type Release = {
+  schema: string;
+  mode: string;
+  mr_enclave: string;
+  [field: string]: unknown;
+};
 
 export function verifyBundle(
   json: unknown,
@@ -33,4 +43,24 @@ export function verifyBundle(
     throw new Error(`release bundle refused: ${(error as Error).message}`);
   }
   return { statement: bundle.content.dsseEnvelope.payload, logIndex: entries[0].logIndex };
+}
+
+export function readRelease(statement: Buffer): Release {
+  const { predicateType, predicate } = JSON.parse(statement.toString("utf8"));
+  if (predicateType !== PREDICATE_TYPE) {
+    throw new Error(`release refused: predicate type ${predicateType} is not VerifyGate's`);
+  }
+  if (predicate?.schema !== SCHEMA) {
+    throw new Error(`release refused: schema ${predicate?.schema} is not ${SCHEMA}`);
+  }
+  // CI signs only enclave releases; a dev release is a local file checked against --dev-root.
+  if (predicate.mode !== "sgx") {
+    throw new Error(
+      `release refused: a signed release must be mode sgx, not mode ${predicate.mode}`,
+    );
+  }
+  if (typeof predicate.mr_enclave !== "string" || !/^[0-9a-f]{64}$/.test(predicate.mr_enclave)) {
+    throw new Error("release refused: mr_enclave is not 64 lowercase hex characters");
+  }
+  return predicate;
 }
