@@ -1,0 +1,202 @@
+// The gate in front of upstream servers made in the test with dev evidence: honest, wrong, restarted
+// with a new key, streaming. Every upstream records the requests that reach it.
+import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
+import { once } from "node:events";
+import type { IncomingMessage, Server, ServerResponse } from "node:http";
+import { createServer } from "node:https";
+import type { AddressInfo } from "node:net";
+import { type TestContext, test } from "node:test";
+import { attest } from "../src/attest.ts";
+import { gate } from "../src/gate.ts";
+import type { Release } from "../src/release.ts";
+import { devServer } from "./certs.ts";
+
+const ROOT = generateKeyPairSync("ed25519");
+const MEASUREMENT = "fb".repeat(32);
+const WRONG = "88".repeat(32);
+const DEV_RELEASE: Release = {
+  schema: "verifygate.release/v1",
+  mode: "dev",
+  dev_measurement: MEASUREMENT,
+};
+
+type Handler = (request: IncomingMessage, response: ServerResponse) => void;
+type Upstream = { url: URL; seen: string[]; server: Server };
+
+const answerOk: Handler = (_request, response) => response.end('{"answer":"ok"}');
+
+async function upstream(
+  t: TestContext,
+  measurement: string,
+  handler = answerOk,
+  port = 0,
+): Promise<Upstream> {
+  const seen: string[] = [];
+  const server = createServer(devServer(ROOT.privateKey, measurement), (request, response) => {
+    seen.push(`${request.method} ${request.url}`);
+    handler(request, response);
+  });
+  server.listen(port, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => stop(server));
+  const url = new URL(`https://127.0.0.1:${(server.address() as AddressInfo).port}`);
+  return { url, seen, server };
+}
+
+async function stop(server: Server): Promise<void> {
+  if (!server.listening) return;
+  server.closeAllConnections();
+  server.close();
+  await once(server, "close");
+}
+
+// The gate on a free local port, attesting `server` for real, with a count of its attests.
+async function startGate(t: TestContext, server: URL, now = Date.now) {
+  const counts = { attests: 0 };
+  const lines: string[] = [];
+  const local = gate(
+    server,
+    DEV_RELEASE,
+    () => {
+      counts.attests += 1;
+      return attest(server, DEV_RELEASE, { devRoot: ROOT.publicKey }, { allowTcb: [] }, () => {
+        throw new Error("dev mode fetches no collateral");
+      });
+    },
+    (line) => lines.push(line),
+    now,
+  );
+  local.listen(0, "127.0.0.1");
+  await once(local, "listening");
+  t.after(() => stop(local));
+  const base = `http://127.0.0.1:${(local.address() as AddressInfo).port}`;
+  return { base, counts, lines };
+}
+
+function chat(base: string, body = '{"messages":[]}'): Promise<Response> {
+  return fetch(`${base}/v1/chat/completions`, { method: "POST", body });
+}
+
+test("a request to the verified server is forwarded and its answer comes back", async (t) => {
+  const honest = await upstream(t, MEASUREMENT);
+  const { base, lines } = await startGate(t, honest.url);
+
+  const response = await chat(base);
+
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), '{"answer":"ok"}');
+  assert.deepEqual(honest.seen, ["POST /v1/chat/completions"]);
+  assert.ok(lines.includes("DEV MODE: no hardware attestation"));
+});
+
+test("a request while the server is unverified gets 502 with the reason and the upstream sees nothing", async (t) => {
+  const wrong = await upstream(t, WRONG);
+  const { base } = await startGate(t, wrong.url);
+
+  const response = await chat(base);
+
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), {
+    error: {
+      type: "verifygate_refused",
+      message: `dev server ${WRONG} is not the release's ${MEASUREMENT}`,
+    },
+  });
+  assert.deepEqual(wrong.seen, []);
+});
+
+test("a server restarted with a new honest key is attested again once and the request goes through", async (t) => {
+  const first = await upstream(t, MEASUREMENT);
+  const { base, counts } = await startGate(t, first.url);
+  assert.equal((await chat(base)).status, 200);
+  await stop(first.server);
+  const second = await upstream(t, MEASUREMENT, answerOk, Number(first.url.port));
+
+  const response = await chat(base);
+
+  assert.equal(response.status, 200);
+  assert.equal(counts.attests, 2);
+  assert.deepEqual(second.seen, ["POST /v1/chat/completions"]);
+});
+
+test("a server restarted with a different measurement gets 502 and sees nothing", async (t) => {
+  const first = await upstream(t, MEASUREMENT);
+  const { base } = await startGate(t, first.url);
+  assert.equal((await chat(base)).status, 200);
+  await stop(first.server);
+  const second = await upstream(t, WRONG, answerOk, Number(first.url.port));
+
+  const response = await chat(base);
+
+  assert.equal(response.status, 502);
+  const { error } = await response.json();
+  assert.equal(error.message, `dev server ${WRONG} is not the release's ${MEASUREMENT}`);
+  assert.deepEqual(second.seen, []);
+});
+
+test("only /v1/* is forwarded", async (t) => {
+  const honest = await upstream(t, MEASUREMENT);
+  const { base } = await startGate(t, honest.url);
+
+  const response = await fetch(`${base}/slots`);
+
+  assert.equal(response.status, 404);
+  const { error } = await response.json();
+  assert.equal(error.message, "only /v1/* is forwarded, not /slots");
+  assert.deepEqual(honest.seen, []);
+});
+
+test("a streaming answer arrives in chunks as the server sends them", {
+  timeout: 5000,
+}, async (t) => {
+  let finish = () => {};
+  const streaming: Handler = (_request, response) => {
+    response.writeHead(200, { "content-type": "text/event-stream" });
+    response.write("data: first\n\n");
+    finish = () => response.end("data: [DONE]\n\n");
+  };
+  const honest = await upstream(t, MEASUREMENT, streaming);
+  const { base } = await startGate(t, honest.url);
+
+  const response = await chat(base);
+  const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+  const first = await reader.read();
+  // The server is still holding the rest, so the first chunk came through on its own.
+  finish();
+  let rest = "";
+  for (let next = await reader.read(); !next.done; next = await reader.read()) {
+    rest += Buffer.from(next.value).toString();
+  }
+
+  assert.equal(Buffer.from(first.value as Uint8Array).toString(), "data: first\n\n");
+  assert.equal(rest, "data: [DONE]\n\n");
+});
+
+test("a request body over 1 MiB gets 413 and is not forwarded", async (t) => {
+  const honest = await upstream(t, MEASUREMENT);
+  const { base } = await startGate(t, honest.url);
+
+  const response = await chat(base, "x".repeat(2 * 1024 * 1024));
+
+  assert.equal(response.status, 413);
+  assert.deepEqual(honest.seen, []);
+});
+
+test("a refused server is attested again on a request 10 seconds later, not before", async (t) => {
+  const wrong = await upstream(t, WRONG);
+  const clock = { now: 0 };
+  const { base, counts } = await startGate(t, wrong.url, () => clock.now);
+  const port = Number(wrong.url.port);
+  await stop(wrong.server);
+  await upstream(t, MEASUREMENT, answerOk, port);
+
+  clock.now = 9_999;
+  const early = await chat(base);
+  clock.now = 10_000;
+  const later = await chat(base);
+
+  assert.equal(early.status, 502);
+  assert.equal(later.status, 200);
+  assert.equal(counts.attests, 2);
+});
