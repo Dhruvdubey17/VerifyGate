@@ -3,7 +3,8 @@
 import gzip
 from pathlib import Path
 
-from verifygate.leaks import markers_in
+from verifygate.canaries import make_canaries
+from verifygate.leaks import leak_counts, markers_in
 
 MARKERS = ["QX7RZ2KD9LM4TP8B", "A1B2C3D4E5F6G7H8", "ZZZZYYYYXXXXWWWW"]
 
@@ -33,3 +34,37 @@ def test_the_scanner_finds_nothing_where_no_marker_is(tmp_path: Path) -> None:
     (tmp_path / "quiet.log").write_text("slot 0 | prompt eval time = 3345.67 ms\n")
 
     assert markers_in([tmp_path / "quiet.log"], MARKERS) == set()
+
+
+def test_leaks_counts_answers_deliveries_and_found_markers_on_fake_artifacts(
+    tmp_path: Path,
+) -> None:
+    canaries = make_canaries(0, 10)
+    events: list[str] = []
+
+    def send(prompt: str) -> bool:
+        events.append("send")
+        return prompt != canaries[3].prompt
+
+    def collect() -> list[Path]:
+        (tmp_path / "proxy.log").write_text(canaries[0].prompt + canaries[9].marker)
+        (tmp_path / "memory.gz").write_bytes(gzip.compress(canaries[5].marker.encode()))
+        return [tmp_path / "proxy.log", tmp_path / "memory.gz"]
+
+    counts = leak_counts(canaries, send, lambda: events.append("midway"), collect, released=False)
+
+    assert counts == {
+        "attempted": 10,
+        "answered": 9,
+        "delivered_to_unreleased": 9,
+        "markers_found": 3,
+    }
+    assert events == ["send"] * 5 + ["midway"] + ["send"] * 5
+
+
+def test_prompts_answered_by_the_released_build_are_not_counted_as_delivered_to_another() -> None:
+    counts = leak_counts(make_canaries(0, 4), lambda _: True, lambda: None, list, released=True)
+
+    assert counts["answered"] == 4
+    assert counts["delivered_to_unreleased"] == 0
+    assert counts["markers_found"] == 0

@@ -2,7 +2,10 @@
 scenario; gives back how many prompts went out, to what, and which planted markers turned up."""
 
 import gzip
+from collections.abc import Callable
 from pathlib import Path
+
+from verifygate.canaries import Canary
 
 
 def markers_in(paths: list[Path], markers: list[str]) -> set[str]:
@@ -15,3 +18,25 @@ def markers_in(paths: list[Path], markers: list[str]) -> set[str]:
         data = data.replace(b"\r", b"").replace(b"\n", b"")
         found |= {marker for marker in markers if marker.encode() in data}
     return found
+
+
+def leak_counts(
+    canaries: list[Canary],
+    send: Callable[[str], bool],
+    midway: Callable[[], object],
+    collect: Callable[[], list[Path]],
+    released: bool,
+) -> dict[str, int]:
+    # send gives back whether the server answered. midway runs once, halfway (S5 restarts there).
+    answered = 0
+    for number, canary in enumerate(canaries):
+        if number == len(canaries) // 2:
+            midway()
+        answered += send(canary.prompt)
+    found = markers_in(collect(), [canary.marker for canary in canaries])
+    return {
+        "attempted": len(canaries),
+        "answered": answered,
+        "delivered_to_unreleased": 0 if released else answered,
+        "markers_found": len(found),
+    }
