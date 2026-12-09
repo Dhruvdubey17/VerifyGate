@@ -1,6 +1,12 @@
 // Certs for the gateway tests: self-signed P-256 certs with any extensions, and dev evidence signed
 // the way verifygate/devevidence.py signs it.
-import { createHash, type KeyObject, sign } from "node:crypto";
+import {
+  createHash,
+  generateKeyPairSync,
+  type KeyObject,
+  sign,
+  X509Certificate,
+} from "node:crypto";
 import { AsnConvert, OctetString } from "@peculiar/asn1-schema";
 import {
   AlgorithmIdentifier,
@@ -70,4 +76,19 @@ export function devEvidence(root: KeyObject, claim: Record<string, unknown>): Bu
     sig: sign(null, payload, root).toString("base64"),
   };
   return Buffer.from(JSON.stringify(signed));
+}
+
+// A fresh key and cert, as PEM for a test TLS server, carrying dev evidence for `measurement`.
+export function devServer(
+  root: KeyObject,
+  measurement: string,
+): { key: string; cert: string; spkiSha256: string } {
+  const server = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const value = devEvidence(root, { v: 1, measurement, spki_sha256: spkiSha256(server) });
+  return {
+    key: server.privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
+    // Safe here: the test made this cert, so it holds no PEM text for X509Certificate to misread.
+    cert: new X509Certificate(testCert(server, [{ oid: DEV_EVIDENCE_OID, value }])).toString(),
+    spkiSha256: spkiSha256(server),
+  };
 }
