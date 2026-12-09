@@ -10,6 +10,9 @@ dependencies = [
     "httpx>=0.29.0",
 ]
 
+[project.scripts]
+verifygate = "verifygate.cli:main"
+
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
