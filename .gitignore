@@ -1,0 +1,8 @@
+DevTools/
+.venv/
+node_modules/
+data/
+build/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
