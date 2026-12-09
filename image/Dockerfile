@@ -6,22 +6,24 @@ ARG BASE
 FROM ${BASE} AS base
 # Every package comes from one fixed snapshot of the Ubuntu archive, so each build installs the same
 # versions. The snapshot is served over https only, and plain Ubuntu has no CA bundle, so that one
-# package comes first from the base image's own sources (the Gramine image already has it).
-RUN if [ ! -e /etc/ssl/certs/ca-certificates.crt ]; then \
+# package comes first from the base image's own sources (the Gramine image already has it). The
+# snapshot answers some requests with 502 or 503, so apt retries each file 20 times with backoff.
+RUN echo 'Acquire::Retries "20";' > /etc/apt/apt.conf.d/80retries \
+ && if [ ! -e /etc/ssl/certs/ca-certificates.crt ]; then \
       apt-get update && apt-get install -y --no-install-recommends ca-certificates; \
     fi \
  && rm -f /etc/apt/sources.list.d/* \
  && for suite in noble noble-updates noble-security; do \
       echo "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://snapshot.ubuntu.com/ubuntu/20261208T000000Z $suite main"; \
     done > /etc/apt/sources.list \
- && apt-get -o Acquire::Retries=5 update --error-on=any
+ && apt-get update --error-on=any
 
 FROM base AS build
 ARG TARGETARCH
 ARG LLAMA_CPP_TAG
 ARG LLAMA_CPP_SHA256
 ARG SOURCE_DATE_EPOCH
-RUN apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
+RUN apt-get install -y --no-install-recommends \
       build-essential cmake libssl-dev ca-certificates curl
 # An empty or wrong LLAMA_CPP_SHA256 fails the check, so the build stops before compiling anything.
 RUN curl --fail --location --retry 3 --no-progress-meter -o /llama.tar.gz \
@@ -44,7 +46,7 @@ RUN if [ "$TARGETARCH" = amd64 ]; then \
 
 FROM base
 ARG MODEL_FILE
-RUN apt-get -o Acquire::Retries=5 install -y --no-install-recommends libssl3t64 libgomp1 \
+RUN apt-get install -y --no-install-recommends libssl3t64 libgomp1 \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=build /src/build/bin/llama-server /usr/local/bin/llama-server
 COPY --from=models ${MODEL_FILE} /models/model.gguf
