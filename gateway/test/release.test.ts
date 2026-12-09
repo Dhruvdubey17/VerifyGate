@@ -2,7 +2,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { TrustedRoot } from "@sigstore/protobuf-specs";
+import { getTrustedRoot } from "@sigstore/tuf";
 import { readRelease, verifyBundle } from "../src/release.ts";
 
 const PREDICATE_TYPE = "https://github.com/Dhruvdubey17/VerifyGate/release/v1";
@@ -39,6 +41,15 @@ test("the real bundle verifies with its true identity and gives back the stateme
 
   assert.equal(JSON.parse(statement.toString()).predicateType, "https://slsa.dev/provenance/v1");
   assert.equal(logIndex, "4087625962");
+});
+
+test("the real bundle also verifies against the trusted root fetched through TUF today", {
+  skip: process.env.VERIFYGATE_LIVE !== "1",
+}, async () => {
+  const cachePath = fileURLToPath(new URL("../../build/tuf-cache", import.meta.url));
+  const liveRoot = await getTrustedRoot({ cachePath });
+
+  assert.equal(verifyBundle(realBundle(), TRUE_IDENTITY, liveRoot).logIndex, "4087625962");
 });
 
 test("a bundle signed by a different identity is refused", () => {
