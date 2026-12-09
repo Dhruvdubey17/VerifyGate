@@ -1,0 +1,23 @@
+# The smallest enclave worth signing: /usr/bin/true, for the SIGSTRUCT fixture.
+# Non-zero product id and SVN so the test catches a wrong offset for either.
+libos.entrypoint = "/usr/bin/true"
+loader.entrypoint.uri = "file:{{ gramine.libos }}"
+loader.env.LD_LIBRARY_PATH = "/lib"
+
+fs.mounts = [
+  { path = "/lib", uri = "file:{{ gramine.runtimedir() }}" },
+  { path = "/usr/bin/true", uri = "file:/usr/bin/true" },
+]
+
+sgx.debug = false
+sgx.edmm_enable = false
+sgx.enclave_size = "256M"
+sgx.max_threads = 4
+sgx.isvprodid = 7
+sgx.isvsvn = 3
+
+sgx.trusted_files = [
+  "file:{{ gramine.libos }}",
+  "file:{{ gramine.runtimedir() }}/",
+  "file:/usr/bin/true",
+]

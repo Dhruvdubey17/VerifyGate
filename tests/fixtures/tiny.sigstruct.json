@@ -1,0 +1,7 @@
+{
+    "mr_signer": "de55866192ebd76c55d33e3b17b90bc0917a4320cd7224aeeda63ecfaef9de5f",
+    "mr_enclave": "f4ee1b964bf65b4ab1bc4759e02b1b15214abf4578a7dc25eee992b1c41f7d9a",
+    "isv_prod_id": 7,
+    "isv_svn": 3,
+    "debug_enclave": false
+}
