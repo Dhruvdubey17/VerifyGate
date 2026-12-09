@@ -80,6 +80,15 @@ def build_image(platform: str, root: Path, no_cache: bool, run: Run) -> str:
     return tag
 
 
+def dev_measurement_from(sums: bytes, config: dict) -> str:
+    # Takes sha256sum's output and a docker config, so an image and a running container from it
+    # measure the same way.
+    files = {path: digest for digest, path in map(str.split, sums.decode().splitlines())}
+    argv = [*(config["Entrypoint"] or []), *(config["Cmd"] or [])]
+    env = dict(variable.split("=", 1) for variable in config["Env"] or [])
+    return dev_measurement(files, argv, env)
+
+
 def measure_image(tag: str, root: Path, run: Run) -> dict:
     image = json.loads(run(["docker", "image", "inspect", tag]))[0]
     config = image["Config"]
@@ -99,9 +108,6 @@ def measure_image(tag: str, root: Path, run: Run) -> dict:
                 "docker", "run", "--rm", "--platform", "linux/arm64",
                 "--entrypoint", "sha256sum", tag, *DEV_MEASURED_FILES,
             ])  # fmt: skip
-            files = {path: digest for digest, path in map(str.split, sums.decode().splitlines())}
-            argv = [*config["Entrypoint"], *config["Cmd"]]
-            env = dict(variable.split("=", 1) for variable in config["Env"])
-            return make_release(dev_measurement(files, argv, env), image["Id"], commit)
+            return make_release(dev_measurement_from(sums, config), image["Id"], commit)
         case other:
             raise ValueError(f"{tag} is a {other} image, not amd64 or arm64")

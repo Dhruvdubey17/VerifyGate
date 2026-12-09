@@ -14,7 +14,9 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.x509.oid import NameOID
 
-from verifygate.devevidence import DEV_EVIDENCE_OID, dev_cert, dev_root
+from tests.test_image import DEV_ARGV
+from verifygate.devevidence import DEV_EVIDENCE_OID, dev_cert, dev_root, dev_up
+from verifygate.measure import dev_measurement
 
 MEASUREMENT = "ab" * 32
 ROOT = Ed25519PrivateKey.generate()
@@ -85,3 +87,61 @@ def test_the_dev_root_is_made_once_with_its_public_key_beside_it_and_read_back_a
     public = serialization.load_pem_public_key((tmp_path / "dev" / "root.pub").read_bytes())
     assert public == made.public_key()
     assert dev_root(tmp_path / "dev").public_key() == made.public_key()
+
+
+HONEST_COMPOSE = "services:\n  server:\n    image: verifygate-server:arm64\n"
+VERBOSE_COMPOSE = HONEST_COMPOSE + '    command: ["--port", "8443", "--verbose"]\n'
+SUMS = f"{'aa' * 32}  /usr/local/bin/llama-server\n{'bb' * 32}  /models/model.gguf\n"
+
+
+def fake_docker(calls: list[list[str]]):
+    """Plays docker: the container runs the image's launch, or the compose file's command."""
+
+    def run(command: list[str]) -> bytes:
+        calls.append(command)
+        if command[:2] == ["docker", "inspect"]:
+            compose = Path(calls[0][calls[0].index("--file") + 1]).read_text()
+            cmd = ["--port", "8443", "--verbose"] if "--verbose" in compose else DEV_ARGV[1:]
+            config = {"Entrypoint": DEV_ARGV[:1], "Cmd": cmd, "Env": ["PATH=/usr/bin"]}
+            return json.dumps([{"Config": config}]).encode()
+        if "sha256sum" in command:
+            return SUMS.encode()
+        return b""
+
+    return run
+
+
+def test_dev_up_measures_the_running_container_and_restarts_it_with_a_cert_for_that_measurement(
+    tmp_path: Path,
+) -> None:
+    compose = tmp_path / "compose.yml"
+    compose.write_text(HONEST_COMPOSE)
+    calls: list[list[str]] = []
+
+    measurement = dev_up(compose, tmp_path, fake_docker(calls))
+
+    files = {"/usr/local/bin/llama-server": "aa" * 32, "/models/model.gguf": "bb" * 32}
+    assert measurement == dev_measurement(files, DEV_ARGV, {"PATH": "/usr/bin"})
+    assert calls[0] == ["docker", "compose", "--file", str(compose), "up", "--detach"]
+    assert calls[1][:3] == ["docker", "exec", "verifygate-dev"]
+    assert calls[-1] == ["docker", "compose", "--file", str(compose), "restart"]
+    cert = x509.load_pem_x509_certificate((tmp_path / "data/dev/tls/crt.pem").read_bytes())
+    signed = evidence(cert)
+    payload = base64.b64decode(signed["payload"])
+    root = dev_root(tmp_path / "data" / "dev")
+    root.public_key().verify(base64.b64decode(signed["sig"]), payload)
+    assert json.loads(payload)["measurement"] == measurement
+    key = serialization.load_pem_private_key(
+        (tmp_path / "data/dev/tls/key.pem").read_bytes(), password=None
+    )
+    assert key.public_key() == cert.public_key()
+
+
+def test_dev_up_computes_a_different_measurement_when_the_compose_file_adds_verbose(
+    tmp_path: Path,
+) -> None:
+    honest, verbose = tmp_path / "honest.yml", tmp_path / "verbose.yml"
+    honest.write_text(HONEST_COMPOSE)
+    verbose.write_text(VERBOSE_COMPOSE)
+
+    assert dev_up(honest, tmp_path, fake_docker([])) != dev_up(verbose, tmp_path, fake_docker([]))

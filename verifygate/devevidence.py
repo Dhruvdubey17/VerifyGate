@@ -1,5 +1,6 @@
 """Dev evidence, dev mode's stand-in for an SGX quote. Takes the dev root key and a dev measurement;
-gives back a fresh TLS key and a self-signed cert whose extension carries the signed measurement."""
+gives back a fresh TLS key and a self-signed cert whose extension carries the signed measurement.
+`dev_up` starts the dev server from a compose file and gives it a cert for what it measures."""
 
 import base64
 import hashlib
@@ -14,10 +15,14 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.x509.oid import NameOID
 
+from verifygate.image import DEV_MEASURED_FILES, Run, dev_measurement_from
+
 # 2.25 plus a UUID's decimal value (ITU-T X.667) names an OID without registering one. The UUID is
 # 8445b24e-2dd6-4b1b-aaa8-e7e6fe34f53c, and the gateway reads the same OID.
 DEV_EVIDENCE_OID = "2.25.175819980389739814694828628822258414908"
 DEV_CERT_NAME = "verifygate-dev"
+# The container_name in the dev compose files.
+DEV_CONTAINER = "verifygate-dev"
 
 
 def dev_root(directory: Path) -> Ed25519PrivateKey:
@@ -81,3 +86,23 @@ def dev_cert(root_key: Ed25519PrivateKey, measurement: str) -> tuple[bytes, byte
         serialization.NoEncryption(),
     )
     return key_pem, cert.public_bytes(serialization.Encoding.PEM)
+
+
+def dev_up(compose: Path, root: Path, run: Run) -> str:
+    root_key = dev_root(root / "data" / "dev")
+    tls = root / "data" / "dev" / "tls"
+    tls.mkdir(parents=True, exist_ok=True)
+    # llama-server needs a cert to start. This first one is signed by a throwaway root, so no
+    # gateway accepts it; it is replaced once the running container has been measured.
+    unaccepted = dev_cert(Ed25519PrivateKey.generate(), "0" * 64)
+    for name, pem in zip(("key.pem", "crt.pem"), unaccepted, strict=True):
+        (tls / name).write_bytes(pem)
+    compose_command = ["docker", "compose", "--file", str(compose)]
+    run([*compose_command, "up", "--detach"])
+    sums = run(["docker", "exec", DEV_CONTAINER, "sha256sum", *DEV_MEASURED_FILES])
+    config = json.loads(run(["docker", "inspect", DEV_CONTAINER]))[0]["Config"]
+    measurement = dev_measurement_from(sums, config)
+    for name, pem in zip(("key.pem", "crt.pem"), dev_cert(root_key, measurement), strict=True):
+        (tls / name).write_bytes(pem)
+    run([*compose_command, "restart"])
+    return measurement
