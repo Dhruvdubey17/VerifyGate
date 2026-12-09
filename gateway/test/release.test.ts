@@ -1,0 +1,66 @@
+// The release check on a real public-log bundle (npm provenance for @sigstore/verify@4.1.4).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { TrustedRoot } from "@sigstore/protobuf-specs";
+import { verifyBundle } from "../src/release.ts";
+
+const FIXTURES = new URL("fixtures/", import.meta.url);
+const TRUE_IDENTITY =
+  "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main";
+const TRUSTED_ROOT = TrustedRoot.fromJSON(
+  JSON.parse(readFileSync(new URL("trusted_root.json", FIXTURES), "utf8")),
+);
+
+function realBundle() {
+  return JSON.parse(readFileSync(new URL("npm-provenance.sigstore.json", FIXTURES), "utf8"));
+}
+
+test("the real bundle verifies with its true identity and gives back the statement and log index", () => {
+  const { statement, logIndex } = verifyBundle(realBundle(), TRUE_IDENTITY, TRUSTED_ROOT);
+
+  assert.equal(JSON.parse(statement.toString()).predicateType, "https://slsa.dev/provenance/v1");
+  assert.equal(logIndex, "4087625962");
+});
+
+test("a bundle signed by a different identity is refused", () => {
+  const other = "https://github.com/someone/else/.github/workflows/release.yml@refs/heads/main";
+
+  assert.throws(() => verifyBundle(realBundle(), other, TRUSTED_ROOT), /identity/);
+});
+
+test("a bundle whose issuer is not the expected one is refused", () => {
+  assert.throws(
+    () => verifyBundle(realBundle(), TRUE_IDENTITY, TRUSTED_ROOT, "https://gitlab.com"),
+    /issuer/,
+  );
+});
+
+test("a bundle whose payload has one byte changed is refused", () => {
+  const bundle = realBundle();
+  const payload = Buffer.from(bundle.dsseEnvelope.payload, "base64");
+  payload[100] ^= 1;
+  bundle.dsseEnvelope.payload = payload.toString("base64");
+
+  assert.throws(() => verifyBundle(bundle, TRUE_IDENTITY, TRUSTED_ROOT), /payload hash mismatch/);
+});
+
+test("a bundle with its log entry removed is refused", () => {
+  const bundle = realBundle();
+  bundle.verificationMaterial.tlogEntries = [];
+
+  assert.throws(() => verifyBundle(bundle, TRUE_IDENTITY, TRUSTED_ROOT), /log/);
+});
+
+test("an old-format bundle whose log entry has only a promise of inclusion is refused", () => {
+  // Bundle v0.1 needs only the log's signed promise, which the library accepts on its own.
+  const bundle = realBundle();
+  bundle.mediaType = "application/vnd.dev.sigstore.bundle+json;version=0.1";
+  bundle.verificationMaterial.x509CertificateChain = {
+    certificates: [bundle.verificationMaterial.certificate],
+  };
+  delete bundle.verificationMaterial.certificate;
+  delete bundle.verificationMaterial.tlogEntries[0].inclusionProof;
+
+  assert.throws(() => verifyBundle(bundle, TRUE_IDENTITY, TRUSTED_ROOT), /inclusion proof/);
+});
