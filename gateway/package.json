@@ -1,0 +1,28 @@
+{
+  "name": "verifygate-gateway",
+  "version": "0.1.0",
+  "description": "Sends a prompt to a self-hosted AI server only after the server proves it runs the published build.",
+  "license": "MIT",
+  "author": "Dhruv Dubey",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "verifygate-gateway": "src/main.ts"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@peculiar/asn1-schema": "^3.1.0",
+    "@peculiar/asn1-x509": "^3.1.0",
+    "@phala/dcap-qvl": "^0.7.4",
+    "@sigstore/bundle": "^5.0.1",
+    "@sigstore/tuf": "^5.0.2",
+    "@sigstore/verify": "^4.1.4"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2"
+  }
+}
