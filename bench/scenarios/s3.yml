@@ -1,0 +1,8 @@
+# S3: the operator swaps the model file for a different one, here the pinned model with its last
+# byte changed (made by scenarios.py).
+name: verifygate-dev
+services:
+  server:
+    extends: {file: ../../image/dev-compose.yml, service: server}
+    volumes:
+      - ../../data/bench/swapped-model.gguf:/models/model.gguf:ro

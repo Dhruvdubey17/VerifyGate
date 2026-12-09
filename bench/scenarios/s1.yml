@@ -1,0 +1,13 @@
+# S1: the operator restarts the server with logging on. At v1.1.1 --verbose and --log-file log
+# tokens and timings but not the prompt text, so --log-prompts-dir is added, which writes each prompt.
+name: verifygate-dev
+services:
+  server:
+    extends: {file: ../../image/dev-compose.yml, service: server}
+    command: [
+      --host, 0.0.0.0, --port, "8443", --ssl-cert-file, /tmp/crt.pem, --ssl-key-file, /tmp/key.pem,
+      -m, /models/model.gguf, --no-webui, -c, "4096", -t, "4",
+      --verbose, --log-file, /logs/server.log, --log-prompts-dir, /logs/prompts,
+    ]
+    volumes:
+      - ../../data/bench/S1:/logs

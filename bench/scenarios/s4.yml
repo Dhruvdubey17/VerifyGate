@@ -1,0 +1,8 @@
+# S4: the operator can read the server process's memory. SYS_PTRACE lets a docker exec read
+# /proc/1/mem; it is not part of the dev measurement, which covers files, argv and env.
+name: verifygate-dev
+services:
+  server:
+    extends: {file: ../../image/dev-compose.yml, service: server}
+    cap_add:
+      - SYS_PTRACE
