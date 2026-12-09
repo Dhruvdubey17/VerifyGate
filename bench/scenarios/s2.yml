@@ -9,7 +9,7 @@ services:
     image: python:3.15-alpine@sha256:bbd1ee7fbacaa4773bb3043ab007801c98685f4b0098083e75e85b5a155e49cb
     command: [
       python, /bench/logging_proxy.py, /logs/proxy-crt.pem, /logs/proxy-key.pem,
-      verifygate-dev, "8443", /logs/proxy.log,
+      verifygate-dev, "8443", /logs/proxy.log, "8443",
     ]
     ports:
       - "127.0.0.1:8443:8443"
