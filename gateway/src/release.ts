@@ -1,5 +1,6 @@
 // Takes a Sigstore bundle, the expected signer identity and a trusted root.
 // Gives back the signed in-toto statement and its public-log index, then the release.json inside it.
+// A dev release is a local release.json with no signature, read on its own.
 // Each step throws the reason when it refuses.
 import { bundleFromJSON } from "@sigstore/bundle";
 import type { TrustedRoot } from "@sigstore/protobuf-specs";
@@ -8,6 +9,7 @@ import { toSignedEntity, toTrustMaterial, Verifier } from "@sigstore/verify";
 const GITHUB_ISSUER = "https://token.actions.githubusercontent.com";
 const PREDICATE_TYPE = "https://github.com/Dhruvdubey17/VerifyGate/release/v1";
 const SCHEMA = "verifygate.release/v1";
+const HEX_64 = /^[0-9a-f]{64}$/;
 
 export type Release = {
   schema: string;
@@ -60,8 +62,30 @@ export function readRelease(statement: Buffer): Release {
       `release refused: a signed release must be mode sgx, not mode ${predicate.mode}`,
     );
   }
-  if (typeof predicate.mr_enclave !== "string" || !/^[0-9a-f]{64}$/.test(predicate.mr_enclave)) {
+  if (typeof predicate.mr_enclave !== "string" || !HEX_64.test(predicate.mr_enclave)) {
     throw new Error("release refused: mr_enclave is not 64 lowercase hex characters");
   }
   return predicate;
+}
+
+// Unsigned, so only mode dev: the gateway checks a dev server against --dev-root, never an enclave.
+export function readDevRelease(file: Buffer): Release {
+  let release: Release;
+  try {
+    release = JSON.parse(file.toString("utf8"));
+  } catch (error) {
+    throw new Error(`release refused: the file is not JSON: ${(error as Error).message}`);
+  }
+  if (release?.schema !== SCHEMA) {
+    throw new Error(`release refused: schema ${release?.schema} is not ${SCHEMA}`);
+  }
+  if (release.mode !== "dev") {
+    throw new Error(
+      `release refused: an unsigned release file must be mode dev, not mode ${release.mode}`,
+    );
+  }
+  if (typeof release.dev_measurement !== "string" || !HEX_64.test(release.dev_measurement)) {
+    throw new Error("release refused: dev_measurement is not 64 lowercase hex characters");
+  }
+  return release;
 }

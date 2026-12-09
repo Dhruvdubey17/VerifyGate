@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { TrustedRoot } from "@sigstore/protobuf-specs";
 import { getTrustedRoot } from "@sigstore/tuf";
-import { readRelease, verifyBundle } from "../src/release.ts";
+import { readDevRelease, readRelease, verifyBundle } from "../src/release.ts";
 
 const PREDICATE_TYPE = "https://github.com/Dhruvdubey17/VerifyGate/release/v1";
 const FIXTURES = new URL("fixtures/", import.meta.url);
@@ -133,3 +133,35 @@ for (const [what, mrEnclave] of BAD_ENCLAVES) {
     );
   });
 }
+
+// What `verifygate image measure` writes for the arm64 dev image, cut to the fields checked here.
+function devFile(release: Record<string, unknown>): Buffer {
+  const fields = { schema: "verifygate.release/v1", mode: "dev", dev_measurement: "fb".repeat(32) };
+  return Buffer.from(JSON.stringify({ ...fields, ...release }));
+}
+
+test("a dev release file gives back its release", () => {
+  assert.equal(readDevRelease(devFile({})).dev_measurement, "fb".repeat(32));
+});
+
+test("an unsigned release file that is not mode dev is refused", () => {
+  assert.throws(
+    () => readDevRelease(devFile({ mode: "sgx" })),
+    /release refused: an unsigned release file must be mode dev, not mode sgx/,
+  );
+});
+
+test("a dev release file with another schema is refused", () => {
+  assert.throws(() => readDevRelease(devFile({ schema: "verifygate.release/v0" })), /schema/);
+});
+
+test("a dev release file whose dev_measurement is not 64 lowercase hex characters is refused", () => {
+  assert.throws(
+    () => readDevRelease(devFile({ dev_measurement: "FB".repeat(32) })),
+    /release refused: dev_measurement is not 64 lowercase hex characters/,
+  );
+});
+
+test("a dev release file that is not JSON is refused", () => {
+  assert.throws(() => readDevRelease(Buffer.from("mode: dev")), /release refused: /);
+});
