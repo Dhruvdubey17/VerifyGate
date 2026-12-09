@@ -5,12 +5,16 @@ ARG BASE
 
 FROM ${BASE} AS base
 # Every package comes from one fixed snapshot of the Ubuntu archive, so each build installs the same
-# versions. Plain http is fine because apt checks the archive's signature.
-RUN rm -f /etc/apt/sources.list.d/* \
+# versions. The snapshot is served over https only, and plain Ubuntu has no CA bundle, so that one
+# package comes first from the base image's own sources (the Gramine image already has it).
+RUN if [ ! -e /etc/ssl/certs/ca-certificates.crt ]; then \
+      apt-get update && apt-get install -y --no-install-recommends ca-certificates; \
+    fi \
+ && rm -f /etc/apt/sources.list.d/* \
  && for suite in noble noble-updates noble-security; do \
-      echo "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] http://snapshot.ubuntu.com/ubuntu/20261208T000000Z $suite main"; \
+      echo "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://snapshot.ubuntu.com/ubuntu/20261208T000000Z $suite main"; \
     done > /etc/apt/sources.list \
- && apt-get -o Acquire::Retries=5 update
+ && apt-get -o Acquire::Retries=5 update --error-on=any
 
 FROM base AS build
 ARG TARGETARCH
