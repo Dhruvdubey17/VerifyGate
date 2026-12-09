@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from verifygate.image import fetch_model
-from verifygate.release import MODEL
+from verifygate.image import GRAMINE_IMAGE, UBUNTU_IMAGE, build_image, fetch_model
+from verifygate.release import LLAMA_CPP, MODEL
 
 FAKE_MODEL = b"not really a model"
 FAKE_PIN = {**MODEL, "sha256": hashlib.sha256(FAKE_MODEL).hexdigest()}
@@ -54,3 +54,58 @@ def test_a_model_already_on_disk_is_checked_and_not_downloaded_again(tmp_path: P
     fetch_model(FAKE_PIN, path, curl_writing(b"", calls))
 
     assert calls == []
+
+
+COMMIT = "c0" * 20
+
+
+def recording(calls: list[list[str]]):
+    def run(command: list[str]) -> bytes:
+        calls.append(command)
+        return f"{COMMIT}\n".encode() if command[0] == "git" else b""
+
+    return run
+
+
+@pytest.mark.parametrize(
+    ("platform", "base", "tag"),
+    [
+        ("linux/amd64", GRAMINE_IMAGE, "verifygate-server:amd64"),
+        ("linux/arm64", UBUNTU_IMAGE, "verifygate-server:arm64"),
+    ],
+)
+def test_the_image_is_built_with_the_pinned_inputs_and_labeled_with_the_commit(
+    platform: str, base: str, tag: str
+) -> None:
+    calls: list[list[str]] = []
+    root = Path("/repo")
+
+    assert build_image(platform, root, False, recording(calls)) == tag
+
+    assert calls == [
+        ["git", "-C", "/repo", "rev-parse", "HEAD"],
+        [
+            "docker", "buildx", "build", "--platform", platform, "--load", "--tag", tag,
+            "--build-arg", f"BASE={base}",
+            "--build-arg", "LLAMA_CPP_TAG=v1.1.1",
+            "--build-arg", f"LLAMA_CPP_SHA256={LLAMA_CPP['tarball_sha256']}",
+            "--build-arg", "MODEL_FILE=qwen2.5-1.5b-instruct-q4_k_m.gguf",
+            "--build-arg", "SOURCE_DATE_EPOCH=0",
+            "--build-context", "models=/repo/data/models",
+            "--label", f"org.opencontainers.image.revision={COMMIT}",
+            "/repo/image",
+        ],
+    ]  # fmt: skip
+
+
+def test_a_build_without_the_cache_passes_no_cache_to_docker() -> None:
+    calls: list[list[str]] = []
+
+    build_image("linux/amd64", Path("/repo"), True, recording(calls))
+
+    assert "--no-cache" in calls[1]
+
+
+def test_a_platform_other_than_amd64_or_arm64_is_refused() -> None:
+    with pytest.raises(ValueError, match="linux/riscv64 is not linux/amd64 or linux/arm64"):
+        build_image("linux/riscv64", Path("/repo"), False, recording([]))

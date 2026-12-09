@@ -8,13 +8,10 @@ from pathlib import Path
 
 import pytest
 
+from verifygate.image import GRAMINE_IMAGE
 from verifygate.measure import Measurement, dev_measurement, read_sigstruct
 
 FIXTURES = Path(__file__).parent / "fixtures"
-GRAMINE_IMAGE = (
-    "gramineproject/gramine:1.9-noble"
-    "@sha256:bdf2d0ef9bd09fa10684e14fbe822236df35708d58a852209c5f235842ecb6d7"
-)
 # The steps in fixtures/SOURCES.md, with the template on stdin and the results as a tar on stdout.
 SIGN_TINY_ENCLAVE = """
 set -e
