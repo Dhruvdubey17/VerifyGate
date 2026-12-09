@@ -11,7 +11,7 @@ import type { Release } from "./release.ts";
 const DEV_EVIDENCE_OID = "2.25.175819980389739814694828628822258414908";
 // Gramine 1.9 ra_tls.h, the raw DCAP quote.
 // shortcut: reads Gramine's legacy quote OID, which Gramine marks for removal; switch to the TCG DICE tagged evidence when a Gramine release drops it.
-const SGX_QUOTE_OID = "1.2.840.113741.1337.6";
+export const SGX_QUOTE_OID = "1.2.840.113741.1337.6";
 // Statuses no --allow-tcb can accept: the platform is missing fixes Intel has already shipped.
 const NEVER_ALLOWED_TCB = ["OutOfDate", "OutOfDateConfigurationNeeded", "Revoked"];
 // SGX ATTRIBUTES.FLAGS bit 1. A debug enclave's memory can be read with a debugger.
@@ -56,7 +56,7 @@ export function checkEvidence(
   }
 }
 
-function readCert(certDer: Buffer): {
+export function readCert(certDer: Buffer): {
   spkiSha256: string;
   evidence: { oid: string; value: Buffer }[];
 } {
