@@ -1,35 +1,15 @@
 // The evidence check on certs made here: the real dcap-qvl sample quote at a fixed time, dev evidence
 // signed by a test root, and certs with no, both or broken evidence.
 import assert from "node:assert/strict";
-import {
-  createHash,
-  createPublicKey,
-  generateKeyPairSync,
-  type KeyObject,
-  sign,
-  X509Certificate,
-} from "node:crypto";
+import { createHash, createPublicKey, generateKeyPairSync, X509Certificate } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { AsnConvert, OctetString } from "@peculiar/asn1-schema";
-import {
-  AlgorithmIdentifier,
-  Certificate,
-  Extension,
-  Extensions,
-  Name,
-  SubjectPublicKeyInfo,
-  TBSCertificate,
-  Validity,
-  Version,
-} from "@peculiar/asn1-x509";
 import { type Collateral, Quote, type VerifiedReport } from "@phala/dcap-qvl";
 import { checkEvidence } from "../src/evidence.ts";
 import type { Release } from "../src/release.ts";
+import { DEV_EVIDENCE_OID, devEvidence, spkiSha256, testCert } from "./certs.ts";
 
-const DEV_EVIDENCE_OID = "2.25.175819980389739814694828628822258414908";
 const SGX_QUOTE_OID = "1.2.840.113741.1337.6";
-const ECDSA_WITH_SHA256 = "1.2.840.10045.4.3.2";
 const NOW = new Date("2026-12-09T12:00:00Z");
 const MEASUREMENT = "fb".repeat(32);
 const DEV_RELEASE: Release = {
@@ -43,57 +23,6 @@ const SGX_RELEASE: Release = {
   mr_enclave: "3f".repeat(32),
 };
 const NO_TCB: { allowTcb: string[] } = { allowTcb: [] };
-
-type KeyPair = { publicKey: KeyObject; privateKey: KeyObject };
-
-function spkiSha256(key: KeyPair): string {
-  return createHash("sha256")
-    .update(key.publicKey.export({ type: "spki", format: "der" }))
-    .digest("hex");
-}
-
-// A self-signed P-256 cert with the given extensions, the shape dev_cert and Gramine both make.
-function testCert(key: KeyPair, extensions: { oid: string; value: Buffer }[]): Buffer {
-  const algorithm = new AlgorithmIdentifier({ algorithm: ECDSA_WITH_SHA256 });
-  const tbsCertificate = new TBSCertificate({
-    version: Version.v3,
-    serialNumber: new Uint8Array([1]).buffer,
-    signature: algorithm,
-    issuer: new Name(),
-    subject: new Name(),
-    validity: new Validity({ notBefore: NOW, notAfter: new Date(NOW.getTime() + 86_400_000) }),
-    subjectPublicKeyInfo: AsnConvert.parse(
-      key.publicKey.export({ type: "spki", format: "der" }),
-      SubjectPublicKeyInfo,
-    ),
-    extensions: new Extensions(
-      extensions.map(
-        ({ oid, value }) => new Extension({ extnID: oid, extnValue: new OctetString(value) }),
-      ),
-    ),
-  });
-  const signature = sign(
-    "sha256",
-    Buffer.from(AsnConvert.serialize(tbsCertificate)),
-    key.privateKey,
-  );
-  const cert = new Certificate({
-    tbsCertificate,
-    signatureAlgorithm: algorithm,
-    signatureValue: new Uint8Array(signature).buffer,
-  });
-  return Buffer.from(AsnConvert.serialize(cert));
-}
-
-// What dev_cert in verifygate/devevidence.py writes into the extension.
-function devEvidence(root: KeyObject, claim: Record<string, unknown>): Buffer {
-  const payload = Buffer.from(JSON.stringify(claim));
-  const signed = {
-    payload: payload.toString("base64"),
-    sig: sign(null, payload, root).toString("base64"),
-  };
-  return Buffer.from(JSON.stringify(signed));
-}
 
 const ROOT = generateKeyPairSync("ed25519");
 const SERVER = generateKeyPairSync("ec", { namedCurve: "P-256" });
