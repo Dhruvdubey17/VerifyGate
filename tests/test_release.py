@@ -1,6 +1,7 @@
 """release.json: built from a measurement, written as canonical bytes, refused when malformed."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -77,3 +78,31 @@ def test_a_release_with_an_unexpected_field_is_refused() -> None:
 
     with pytest.raises(ValueError, match="unexpected dev_measurement"):
         canonical_bytes(release)
+
+
+GATEWAY_BUNDLE = Path(__file__).parent.parent / "gateway/test/fixtures/npm-provenance.sigstore.json"
+BUNDLE_IDENTITY = (
+    "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main"
+)
+GITHUB_ISSUER = "https://token.actions.githubusercontent.com"
+
+
+@pytest.mark.network
+def test_python_sigstore_agrees_with_the_gateway_on_its_bundle_fixture() -> None:
+    # Needs the release group: uv run --group release pytest -m network
+    from sigstore.errors import VerificationError
+    from sigstore.models import Bundle
+    from sigstore.verify import Verifier
+    from sigstore.verify.policy import Identity
+
+    bundle = Bundle.from_json(GATEWAY_BUNDLE.read_bytes())
+    verifier = Verifier.production()
+
+    payload_type, payload = verifier.verify_dsse(
+        bundle, Identity(identity=BUNDLE_IDENTITY, issuer=GITHUB_ISSUER)
+    )
+    assert payload_type == "application/vnd.in-toto+json"
+    assert json.loads(payload)["predicateType"] == "https://slsa.dev/provenance/v1"
+    other = Identity(identity=BUNDLE_IDENTITY.replace("sigstore-js", "else"), issuer=GITHUB_ISSUER)
+    with pytest.raises(VerificationError):
+        verifier.verify_dsse(bundle, other)
