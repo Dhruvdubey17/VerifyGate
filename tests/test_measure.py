@@ -1,6 +1,9 @@
 """read_sigstruct against Gramine's own reading of a real SIGSTRUCT, and dev_measurement."""
 
+import io
 import json
+import subprocess
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -8,6 +11,22 @@ import pytest
 from verifygate.measure import Measurement, read_sigstruct
 
 FIXTURES = Path(__file__).parent / "fixtures"
+GRAMINE_IMAGE = (
+    "gramineproject/gramine:1.9-noble"
+    "@sha256:bdf2d0ef9bd09fa10684e14fbe822236df35708d58a852209c5f235842ecb6d7"
+)
+# The steps in fixtures/SOURCES.md, with the template on stdin and the results as a tar on stdout.
+SIGN_TINY_ENCLAVE = """
+set -e
+cd /tmp
+cat > tiny.manifest.template
+gramine-sgx-gen-private-key -q key.pem >&2
+gramine-manifest tiny.manifest.template tiny.manifest >&2
+gramine-sgx-sign -q --manifest tiny.manifest --output tiny.manifest.sgx --sigfile tiny.sig \\
+  --key key.pem >&2
+gramine-sgx-sigstruct-view --output-format json tiny.sig > tiny.sigstruct.json
+tar -cf - tiny.sig tiny.sigstruct.json
+"""
 
 
 def gramine_view(view_json: str) -> Measurement:
@@ -41,3 +60,34 @@ def test_a_sigstruct_with_a_wrong_header_is_refused(offset: int) -> None:
 
     with pytest.raises(ValueError, match="not the SGX constant"):
         read_sigstruct(bytes(sig))
+
+
+@pytest.mark.gramine
+def test_a_freshly_signed_enclave_reads_as_gramine_sees_it_and_matches_the_fixture() -> None:
+    signed = subprocess.run(
+        [
+            "docker",
+            "run",
+            "--rm",
+            "-i",
+            "--platform",
+            "linux/amd64",
+            "--entrypoint",
+            "/bin/sh",
+            GRAMINE_IMAGE,
+            "-c",
+            SIGN_TINY_ENCLAVE,
+        ],
+        input=(FIXTURES / "tiny.manifest.template").read_bytes(),
+        capture_output=True,
+        check=True,
+    )
+    with tarfile.open(fileobj=io.BytesIO(signed.stdout)) as tar:
+        sig = tar.extractfile("tiny.sig").read()
+        view = tar.extractfile("tiny.sigstruct.json").read().decode()
+
+    fresh = read_sigstruct(sig)
+
+    assert fresh == gramine_view(view)
+    # A new signing key changes MRSIGNER, never MRENCLAVE.
+    assert fresh.mr_enclave == read_sigstruct((FIXTURES / "tiny.sig").read_bytes()).mr_enclave
