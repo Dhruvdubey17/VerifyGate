@@ -1,0 +1,13 @@
+# The honest dev server: the arm64 image exactly as built, with the cert from `verifygate dev up`
+# mounted where its launch arguments read it. A changed command, environment or file here changes
+# the dev measurement.
+name: verifygate-dev
+services:
+  server:
+    image: verifygate-server:arm64
+    platform: linux/arm64
+    container_name: verifygate-dev
+    ports:
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - ../data/dev/tls:/tmp:ro

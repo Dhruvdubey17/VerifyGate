@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from verifygate.devevidence import dev_up
 from verifygate.image import BASES, Run, build_image, fetch_model, measure_image
 from verifygate.release import MODEL, canonical_bytes
 
@@ -25,10 +26,20 @@ def main(argv: list[str] | None = None, run: Run = run_command) -> None:
     measure = image.add_parser("measure", help="MRENCLAVE (amd64) or the dev measurement (arm64)")
     measure.add_argument("image")
     measure.add_argument("--out", type=Path, required=True, help="where to write release.json")
+    dev = commands.add_parser("dev").add_subparsers(dest="action", required=True)
+    dev.add_parser("up", help="dev root key, dev evidence cert, start the dev server")
     args = parser.parse_args(argv)
 
     root = Path.cwd()
     try:
+        if args.command == "dev":
+            measurement = dev_up(root / "image" / "dev-compose.yml", root, run)
+            print(
+                "DEV MODE: no hardware attestation. verifygate-dev serves https://127.0.0.1:8443 "
+                f"with dev measurement {measurement}, cert data/dev/tls/crt.pem, "
+                "dev root data/dev/root.pub"
+            )
+            return
         if args.action == "build":
             fetch_model(MODEL, root / "data" / "models" / MODEL["file"], run)
             print(build_image(args.platform, root, args.no_cache, run))
