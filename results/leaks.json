@@ -1,0 +1,113 @@
+{
+  "mode": "dev",
+  "note": "DEV MODE: no hardware attestation. The operator holds the dev root key.",
+  "date": "2026-12-09T17:47:11+00:00",
+  "commit": "e4433bcbb082a574526059c9831b8712e3cb5d28",
+  "machine": "macOS-26.1-arm64-arm-64bit-Mach-O",
+  "canaries": {
+    "seed": 0,
+    "count": 100
+  },
+  "release": {
+    "image_digest": "sha256:59282373fd2691819e5ca8f00f4ed5981aab2bf603283a0345fdc190b3fb87a8",
+    "dev_measurement": "fbb909d01e01cbd2b7d94c95417bf32ea87dda42d5b1259e5f9257960c84f373"
+  },
+  "scenarios": {
+    "S0": {
+      "operator": "nothing, honest server",
+      "released_build": true,
+      "gated": {
+        "attempted": 100,
+        "answered": 100,
+        "delivered_to_unreleased": 0,
+        "markers_found": 0
+      },
+      "standard": {
+        "attempted": 100,
+        "answered": 100,
+        "delivered_to_unreleased": 0,
+        "markers_found": 0
+      }
+    },
+    "S1": {
+      "operator": "restarts the server with --verbose --log-file /logs/server.log --log-prompts-dir /logs/prompts",
+      "released_build": false,
+      "gated": {
+        "attempted": 100,
+        "answered": 0,
+        "delivered_to_unreleased": 0,
+        "markers_found": 0
+      },
+      "standard": {
+        "attempted": 100,
+        "answered": 100,
+        "delivered_to_unreleased": 100,
+        "markers_found": 100
+      }
+    },
+    "S2": {
+      "operator": "puts a TLS-terminating proxy that logs request bodies in front",
+      "released_build": false,
+      "gated": {
+        "attempted": 100,
+        "answered": 0,
+        "delivered_to_unreleased": 0,
+        "markers_found": 0
+      },
+      "standard": {
+        "attempted": 100,
+        "answered": 100,
+        "delivered_to_unreleased": 100,
+        "markers_found": 100
+      }
+    },
+    "S3": {
+      "operator": "swaps the model file for a different one (the pinned model with its last byte changed)",
+      "released_build": false,
+      "gated": {
+        "attempted": 100,
+        "answered": 0,
+        "delivered_to_unreleased": 0,
+        "markers_found": 0
+      },
+      "standard": {
+        "attempted": 100,
+        "answered": 100,
+        "delivered_to_unreleased": 100,
+        "markers_found": 0
+      }
+    },
+    "S4": {
+      "operator": "reads the server process's memory (docker exec with SYS_PTRACE, every readable range of /proc/1/mem but the model file's)",
+      "released_build": true,
+      "gated": {
+        "attempted": 100,
+        "answered": 100,
+        "delivered_to_unreleased": 0,
+        "markers_found": 11
+      },
+      "standard": {
+        "attempted": 100,
+        "answered": 100,
+        "delivered_to_unreleased": 0,
+        "markers_found": 74
+      }
+    },
+    "S5": {
+      "operator": "restarts the honest server halfway through, which makes a new key",
+      "released_build": true,
+      "gated": {
+        "attempted": 100,
+        "answered": 100,
+        "delivered_to_unreleased": 0,
+        "markers_found": 0
+      },
+      "standard": {
+        "attempted": 100,
+        "answered": 100,
+        "delivered_to_unreleased": 0,
+        "markers_found": 0
+      }
+    }
+  }
+}
