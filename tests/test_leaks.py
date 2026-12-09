@@ -3,8 +3,12 @@
 import gzip
 from pathlib import Path
 
+import pytest
+
+from tests.test_image import REPO
+from verifygate import cli
 from verifygate.canaries import make_canaries
-from verifygate.leaks import leak_counts, markers_in
+from verifygate.leaks import ask, leak_counts, markers_in
 
 MARKERS = ["QX7RZ2KD9LM4TP8B", "A1B2C3D4E5F6G7H8", "ZZZZYYYYXXXXWWWW"]
 
@@ -68,3 +72,28 @@ def test_prompts_answered_by_the_released_build_are_not_counted_as_delivered_to_
     assert counts["answered"] == 4
     assert counts["delivered_to_unreleased"] == 0
     assert counts["markers_found"] == 0
+
+
+def test_a_prompt_to_a_server_that_does_not_answer_counts_as_not_answered() -> None:
+    assert ask("http://127.0.0.1:1", None, "hello") is False
+
+
+@pytest.mark.docker
+@pytest.mark.model
+def test_bench_leaks_runs_s0_to_s5_against_the_dev_server_with_both_clients(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(cli, "LEAK_COUNT", 4)
+    monkeypatch.chdir(REPO)
+
+    results = cli.bench_leaks(REPO, cli.run_command)
+
+    assert results["mode"] == "dev"
+    scenarios = results["scenarios"]
+    for name in ("S0", "S4", "S5"):
+        assert scenarios[name]["gated"]["answered"] == 4, name
+    for name in ("S1", "S2", "S3"):
+        assert scenarios[name]["gated"]["answered"] == 0, name
+        assert scenarios[name]["standard"]["delivered_to_unreleased"] == 4, name
+    assert scenarios["S1"]["standard"]["markers_found"] == 4
+    assert scenarios["S2"]["standard"]["markers_found"] == 4
