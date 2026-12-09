@@ -432,3 +432,19 @@ test("an SGX quote without Intel's collateral to check it is refused", () => {
     reason: "an SGX quote needs Intel's collateral to check it",
   });
 });
+
+test("the quote fixtures are byte for byte what dcap-qvl published", () => {
+  const sha256 = (file: string) =>
+    createHash("sha256")
+      .update(readFileSync(new URL(file, FIXTURES)))
+      .digest("hex");
+
+  assert.equal(
+    sha256("sgx_quote"),
+    "f8b81014b6e443609746822194910f5dc1c92c322fa0584298d1e33e505ca3b5",
+  );
+  assert.equal(
+    sha256("sgx_quote_collateral.json"),
+    "bdd694bbe50f3a2a1cfe12f9e2bd83125921107a368edcf10780a5523b8501ce",
+  );
+});
