@@ -4,6 +4,7 @@ import base64
 import hashlib
 import json
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from cryptography import x509
@@ -13,7 +14,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.x509.oid import NameOID
 
-from verifygate.devevidence import DEV_EVIDENCE_OID, dev_cert
+from verifygate.devevidence import DEV_EVIDENCE_OID, dev_cert, dev_root
 
 MEASUREMENT = "ab" * 32
 ROOT = Ed25519PrivateKey.generate()
@@ -74,3 +75,13 @@ def test_the_signature_verifies_under_the_dev_roots_public_key_and_not_under_ano
 
 def test_each_dev_cert_has_a_fresh_key() -> None:
     assert made_cert()[1].public_key() != made_cert()[1].public_key()
+
+
+def test_the_dev_root_is_made_once_with_its_public_key_beside_it_and_read_back_after(
+    tmp_path: Path,
+) -> None:
+    made = dev_root(tmp_path / "dev")
+
+    public = serialization.load_pem_public_key((tmp_path / "dev" / "root.pub").read_bytes())
+    assert public == made.public_key()
+    assert dev_root(tmp_path / "dev").public_key() == made.public_key()

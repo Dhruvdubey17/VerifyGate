@@ -6,6 +6,7 @@ import hashlib
 import ipaddress
 import json
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
@@ -17,6 +18,27 @@ from cryptography.x509.oid import NameOID
 # 8445b24e-2dd6-4b1b-aaa8-e7e6fe34f53c, and the gateway reads the same OID.
 DEV_EVIDENCE_OID = "2.25.175819980389739814694828628822258414908"
 DEV_CERT_NAME = "verifygate-dev"
+
+
+def dev_root(directory: Path) -> Ed25519PrivateKey:
+    path = directory / "root.key"
+    if path.exists():
+        key = serialization.load_pem_private_key(path.read_bytes(), password=None)
+        if not isinstance(key, Ed25519PrivateKey):
+            raise ValueError(f"{path} is not an Ed25519 key")
+        return key
+    key = Ed25519PrivateKey.generate()
+    directory.mkdir(parents=True, exist_ok=True)
+    pem = key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+    )
+    path.touch(mode=0o600)
+    path.write_bytes(pem)
+    public = key.public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
+    )
+    (directory / "root.pub").write_bytes(public)
+    return key
 
 
 def dev_cert(root_key: Ed25519PrivateKey, measurement: str) -> tuple[bytes, bytes]:
