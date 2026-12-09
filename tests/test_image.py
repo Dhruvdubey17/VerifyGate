@@ -2,15 +2,20 @@
 
 import hashlib
 import json
+import subprocess
+import time
 from pathlib import Path
 
+import httpx
 import pytest
 
+from verifygate.cli import main
 from verifygate.image import GRAMINE_IMAGE, UBUNTU_IMAGE, build_image, fetch_model, measure_image
 from verifygate.measure import dev_measurement, read_sigstruct
 from verifygate.release import LLAMA_CPP, MODEL
 
 FIXTURES = Path(__file__).parent / "fixtures"
+REPO = Path(__file__).parent.parent
 
 FAKE_MODEL = b"not really a model"
 FAKE_PIN = {**MODEL, "sha256": hashlib.sha256(FAKE_MODEL).hexdigest()}
@@ -180,3 +185,49 @@ def test_an_arm64_image_is_released_with_the_dev_measurement_of_its_files_launch
 def test_an_image_of_another_architecture_is_refused(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="riscv64 image"):
         measure_image("verifygate-server:riscv64", tmp_path, fake_docker("riscv64", []))
+
+
+@pytest.mark.docker
+@pytest.mark.model
+def test_the_arm64_dev_image_builds_and_its_server_answers_a_request(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(REPO)
+    main(["image", "build", "--platform", "linux/arm64"])
+    llama_server = ["--entrypoint", "/usr/local/bin/llama-server", "verifygate-server:arm64"]
+
+    version = subprocess.run(
+        ["docker", "run", "--rm", *llama_server, "--version"], capture_output=True, text=True
+    )
+    assert version.returncode == 0
+    assert "version" in version.stdout + version.stderr
+
+    # Plain http, published on the host's 127.0.0.1 only. TLS comes with `verifygate dev up`.
+    inside_the_container = "0.0.0.0"  # noqa: S104
+    server = ["--host", inside_the_container, "--port", "8080", "-m", "/models/model.gguf"]
+    container = subprocess.run(
+        ["docker", "run", "-d", "--rm", "-p", "127.0.0.1:18080:8080", *llama_server, *server],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()  # fmt: skip
+    try:
+        for _ in range(120):
+            try:
+                if httpx.get("http://127.0.0.1:18080/health").status_code == 200:
+                    break
+            except httpx.TransportError:
+                pass
+            time.sleep(1)
+        reply = httpx.post(
+            "http://127.0.0.1:18080/v1/chat/completions",
+            json={
+                "messages": [{"role": "user", "content": "Say the word yes."}],
+                "max_tokens": 8,
+                "temperature": 0,
+            },
+            timeout=120,
+        )
+    finally:
+        subprocess.run(["docker", "rm", "-f", container], capture_output=True)
+
+    assert reply.status_code == 200
+    assert reply.json()["choices"][0]["message"]["content"].strip()
