@@ -3,6 +3,8 @@
 import base64
 import hashlib
 import json
+import subprocess
+import time
 from datetime import timedelta
 from pathlib import Path
 
@@ -14,8 +16,10 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.x509.oid import NameOID
 
-from tests.test_image import DEV_ARGV
+from tests.test_image import DEV_ARGV, REPO
+from verifygate.cli import run_command
 from verifygate.devevidence import DEV_EVIDENCE_OID, dev_cert, dev_root, dev_up
+from verifygate.image import measure_image
 from verifygate.measure import dev_measurement
 
 MEASUREMENT = "ab" * 32
@@ -145,3 +149,33 @@ def test_dev_up_computes_a_different_measurement_when_the_compose_file_adds_verb
     verbose.write_text(VERBOSE_COMPOSE)
 
     assert dev_up(honest, tmp_path, fake_docker([])) != dev_up(verbose, tmp_path, fake_docker([]))
+
+
+@pytest.mark.docker
+@pytest.mark.model
+def test_dev_up_serves_the_arm64_image_over_tls_with_a_cert_for_the_images_own_measurement() -> (
+    None
+):
+    compose = REPO / "image" / "dev-compose.yml"
+    measurement = dev_up(compose, REPO, run_command)
+    curl = ["curl", "--silent", "--fail", "--cacert", str(REPO / "data/dev/tls/crt.pem")]
+    try:
+        released = measure_image("verifygate-server:arm64", REPO, run_command)
+        for _ in range(120):
+            if subprocess.run([*curl, "https://127.0.0.1:8443/health"]).returncode == 0:
+                break
+            time.sleep(1)
+        request = {
+            "messages": [{"role": "user", "content": "Say the word yes."}],
+            "max_tokens": 8,
+            "temperature": 0,
+        }
+        reply = subprocess.run(
+            [*curl, "--json", json.dumps(request), "https://127.0.0.1:8443/v1/chat/completions"],
+            capture_output=True, check=True,
+        )  # fmt: skip
+    finally:
+        subprocess.run(["docker", "compose", "--file", str(compose), "down"], capture_output=True)
+
+    assert measurement == released["dev_measurement"]
+    assert json.loads(reply.stdout)["choices"][0]["message"]["content"].strip()
