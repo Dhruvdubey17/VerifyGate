@@ -1,0 +1,47 @@
+# Gramine manifest for llama-server behind gramine-ratls (amd64 only), adapted from Gramine v1.9's
+# CI-Examples/ra-tls-nginx. The arguments, environment and files are fixed here, so all of them are
+# part of MRENCLAVE: an operator who adds a flag or swaps a file gets a different measurement.
+
+libos.entrypoint = "/usr/bin/gramine-ratls"
+loader.entrypoint.uri = "file:{{ gramine.libos }}"
+loader.log_level = "error"
+
+# gramine-ratls makes a key inside the enclave, writes a cert carrying the quote, then starts the server.
+# Arguments from the command line are ignored: there is no loader.insecure__use_cmdline_argv.
+loader.argv = [
+    "gramine-ratls", "/tmp/crt.pem", "/tmp/key.pem", "--",
+    "/usr/local/bin/llama-server", "--host", "0.0.0.0", "--port", "8443",
+    "--ssl-cert-file", "/tmp/crt.pem", "--ssl-key-file", "/tmp/key.pem",
+    "-m", "/models/model.gguf", "--no-webui", "-c", "4096", "-t", "4",
+]
+loader.env.LD_LIBRARY_PATH = "/lib:/usr/lib/x86_64-linux-gnu"
+
+fs.mounts = [
+    { path = "/lib", uri = "file:{{ gramine.runtimedir() }}" },
+    { path = "/usr/lib/x86_64-linux-gnu", uri = "file:/usr/lib/x86_64-linux-gnu" },
+    { path = "/usr/bin/gramine-ratls", uri = "file:/usr/bin/gramine-ratls" },
+    { path = "/usr/local/bin/llama-server", uri = "file:/usr/local/bin/llama-server" },
+    { path = "/models/model.gguf", uri = "file:/models/model.gguf" },
+    # The TLS private key lives only in enclave memory.
+    { path = "/tmp", type = "tmpfs" },
+]
+
+sgx.debug = false
+sgx.remote_attestation = "dcap"
+sgx.enclave_size = "4G"
+sgx.max_threads = 16
+sgx.edmm_enable = false
+
+# The libraries are the ones `ldd /usr/local/bin/llama-server` lists outside Gramine's own runtime.
+sgx.trusted_files = [
+    "file:{{ gramine.libos }}",
+    "file:{{ gramine.runtimedir() }}/",
+    "file:/usr/bin/gramine-ratls",
+    "file:/usr/local/bin/llama-server",
+    "file:/models/model.gguf",
+    "file:/usr/lib/x86_64-linux-gnu/libssl.so.3",
+    "file:/usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+    "file:/usr/lib/x86_64-linux-gnu/libgomp.so.1",
+    "file:/usr/lib/x86_64-linux-gnu/libstdc++.so.6",
+    "file:/usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+]
