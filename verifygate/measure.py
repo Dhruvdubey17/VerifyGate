@@ -1,6 +1,8 @@
-"""Reads an enclave's measurement from the SIGSTRUCT that gramine-sgx-sign writes."""
+"""Reads an enclave's measurement from the SIGSTRUCT that gramine-sgx-sign writes, and computes
+dev mode's stand-in for it from a dev server's file hashes, arguments and environment."""
 
 import hashlib
+import json
 import struct
 from dataclasses import dataclass
 
@@ -34,3 +36,9 @@ def read_sigstruct(data: bytes) -> Measurement:
         isv_prod_id=isv_prod_id,
         isv_svn=isv_svn,
     )
+
+
+def dev_measurement(files: dict[str, str], argv: list[str], env: dict[str, str]) -> str:
+    measured = {"files": files, "argv": argv, "env": env}
+    canonical = json.dumps(measured, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode()).hexdigest()

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from verifygate.measure import Measurement, read_sigstruct
+from verifygate.measure import Measurement, dev_measurement, read_sigstruct
 
 FIXTURES = Path(__file__).parent / "fixtures"
 GRAMINE_IMAGE = (
@@ -91,3 +91,32 @@ def test_a_freshly_signed_enclave_reads_as_gramine_sees_it_and_matches_the_fixtu
     assert fresh == gramine_view(view)
     # A new signing key changes MRSIGNER, never MRENCLAVE.
     assert fresh.mr_enclave == read_sigstruct((FIXTURES / "tiny.sig").read_bytes()).mr_enclave
+
+
+FILES = {"/usr/local/bin/llama-server": "aa" * 32, "/models/model.gguf": "bb" * 32}
+ARGV = ["llama-server", "--port", "8443", "-m", "/models/model.gguf"]
+ENV = {"PATH": "/usr/bin", "LD_LIBRARY_PATH": "/lib"}
+
+
+@pytest.mark.parametrize(
+    ("files", "argv", "env"),
+    [
+        ({**FILES, "/models/model.gguf": "cc" * 32}, ARGV, ENV),
+        (FILES, [*ARGV, "--verbose"], ENV),
+        (FILES, ARGV, {**ENV, "PATH": "/opt/bin"}),
+    ],
+    ids=["a file hash", "an argument", "an env value"],
+)
+def test_the_dev_measurement_changes_when_anything_measured_changes(
+    files: dict[str, str], argv: list[str], env: dict[str, str]
+) -> None:
+    assert dev_measurement(files, argv, env) != dev_measurement(FILES, ARGV, ENV)
+
+
+def test_the_dev_measurement_does_not_depend_on_dict_order() -> None:
+    reordered_files = dict(reversed(FILES.items()))
+    reordered_env = dict(reversed(ENV.items()))
+
+    assert dev_measurement(reordered_files, ARGV, reordered_env) == dev_measurement(
+        FILES, ARGV, ENV
+    )
