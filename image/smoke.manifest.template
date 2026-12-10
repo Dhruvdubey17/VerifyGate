@@ -1,0 +1,21 @@
+# A Gramine manifest for the release workflow's smoke test only: the release manifest without
+# gramine-ratls, which needs SGX. It runs llama-server under gramine-direct over plain HTTP. Never
+# released or measured.
+
+libos.entrypoint = "/usr/local/bin/llama-server"
+loader.entrypoint.uri = "file:{{ gramine.libos }}"
+loader.log_level = "error"
+
+loader.argv = [
+    "/usr/local/bin/llama-server", "--host", "0.0.0.0", "--port", "8080",
+    "-m", "/models/model.gguf", "--no-webui", "-c", "4096", "-t", "4",
+]
+loader.env.LD_LIBRARY_PATH = "/lib:/usr/lib/x86_64-linux-gnu"
+
+fs.mounts = [
+    { path = "/lib", uri = "file:{{ gramine.runtimedir() }}" },
+    { path = "/usr/lib/x86_64-linux-gnu", uri = "file:/usr/lib/x86_64-linux-gnu" },
+    { path = "/usr/local/bin/llama-server", uri = "file:/usr/local/bin/llama-server" },
+    { path = "/models/model.gguf", uri = "file:/models/model.gguf" },
+    { path = "/tmp", type = "tmpfs" },
+]

@@ -1,0 +1,114 @@
+name: Release
+
+# On a v* tag: build the amd64 server image, push it, check that llama-server runs under Gramine,
+# build it again from scratch and check the enclave measurement is the same, then sign release.json
+# into the public Sigstore log and attach everything to the GitHub release.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/dhruvdubey17/verifygate-server
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.15"
+      - run: uv sync --locked
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build the amd64 image
+        run: |
+          start=$(date +%s)
+          uv run verifygate image build --platform linux/amd64
+          echo "BUILD_1_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+
+      - name: Push it
+        run: |
+          docker tag verifygate-server:amd64 "$IMAGE:$GITHUB_REF_NAME"
+          docker push "$IMAGE:$GITHUB_REF_NAME"
+
+      - name: Measure it
+        id: measure
+        run: |
+          uv run verifygate image measure verifygate-server:amd64 --out release.json
+          mv build/enclave signed
+          digest=$(jq -r .image_digest release.json)
+          pushed=$(docker buildx imagetools inspect "$IMAGE:$GITHUB_REF_NAME" --format '{{.Manifest.Digest}}')
+          if [ "$digest" != "$pushed" ]; then
+            echo "release.json names image $digest, but the registry holds $pushed"
+            exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Run llama-server under gramine-direct and ask it one question
+        run: |
+          docker run -d --name smoke --security-opt seccomp=unconfined -p 127.0.0.1:8080:8080 \
+            -v "$PWD/image:/image:ro" --entrypoint /bin/sh verifygate-server:amd64 \
+            -c 'cd /tmp && gramine-manifest /image/smoke.manifest.template smoke.manifest && gramine-direct smoke'
+          curl --fail --silent --retry 60 --retry-delay 5 --retry-all-errors http://127.0.0.1:8080/health
+          curl --fail --silent http://127.0.0.1:8080/v1/chat/completions \
+            -H 'content-type: application/json' \
+            -d '{"messages": [{"role": "user", "content": "Say hello."}], "max_tokens": 8}' \
+            | jq -e '.choices[0].message.content | length > 0'
+          docker rm -f smoke
+
+      - name: Show the smoke test's log
+        if: failure()
+        run: docker logs smoke || true
+
+      - name: Build it again from scratch and compare the enclave measurement
+        run: |
+          start=$(date +%s)
+          uv run verifygate image build --platform linux/amd64 --no-cache
+          seconds=$(( $(date +%s) - start ))
+          uv run verifygate image measure verifygate-server:amd64 --out release-2.json
+          jq -n --slurpfile one release.json --slurpfile two release-2.json \
+            --argjson s1 "$BUILD_1_SECONDS" --argjson s2 "$seconds" '{
+              mode: "sgx",
+              machine: "GitHub Actions ubuntu-latest, linux/amd64",
+              commit: $one[0].commit,
+              builds: [
+                {mr_enclave: $one[0].mr_enclave, image_digest: $one[0].image_digest, seconds: $s1},
+                {mr_enclave: $two[0].mr_enclave, image_digest: $two[0].image_digest, seconds: $s2}
+              ],
+              same_mr_enclave: ($one[0].mr_enclave == $two[0].mr_enclave)
+            }' > reproducible.json
+          cat reproducible.json
+          jq -e .same_mr_enclave reproducible.json > /dev/null
+
+      - name: Sign release.json into the public Sigstore log
+        id: attest
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.measure.outputs.digest }}
+          predicate-type: https://github.com/Dhruvdubey17/VerifyGate/release/v1
+          predicate-path: release.json
+
+      - name: Attach the release files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "${{ steps.attest.outputs.bundle-path }}" release.sigstore.json
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" \
+            --notes "Server image $IMAGE@${{ steps.measure.outputs.digest }}, enclave $(jq -r .mr_enclave release.json)." \
+            release.json release.sigstore.json reproducible.json \
+            signed/llama.manifest.sgx signed/llama.sig
