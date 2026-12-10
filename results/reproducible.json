@@ -1,0 +1,18 @@
+{
+  "mode": "sgx",
+  "machine": "GitHub Actions ubuntu-latest, linux/amd64",
+  "commit": "e20158e17d20cec73fd071ea8bf9eebdb7a99946",
+  "builds": [
+    {
+      "mr_enclave": "e8a17225a5c3b366bfebd65738831e9888fc88ed63309b888c47770160f52724",
+      "image_digest": "sha256:6e1ed925f0684fecc7489c4f2b975c253efce0a2791f56ed184141d40483b78b",
+      "seconds": 1525
+    },
+    {
+      "mr_enclave": "e8a17225a5c3b366bfebd65738831e9888fc88ed63309b888c47770160f52724",
+      "image_digest": "sha256:4b3b131f47c7a44af0746edb7dbfc689738d0ae1203bc69f55bc4e345fea89fe",
+      "seconds": 1212
+    }
+  ],
+  "same_mr_enclave": true
+}
