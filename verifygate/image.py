@@ -24,7 +24,8 @@ REVISION_LABEL = "org.opencontainers.image.revision"
 # What a dev measurement hashes. The arguments and environment come from the image's config.
 DEV_MEASURED_FILES = ["/usr/local/bin/llama-server", "/models/model.gguf"]
 # Runs in the amd64 image, so the files Gramine hashes are the ones the image holds. The signing key
-# is made once into data/keys/. Logs go to stderr; the SIGSTRUCT is the only thing on stdout.
+# is made once into data/keys/. Logs go to stderr; the SIGSTRUCT is the only thing on stdout. The
+# signed manifest and .sig go to build/enclave/, since gramine-sgx needs both to start the enclave.
 SIGN_ENCLAVE = """
 set -e
 cd /tmp
@@ -32,6 +33,7 @@ cd /tmp
 gramine-manifest /image/llama.manifest.template llama.manifest >&2
 gramine-sgx-sign --manifest llama.manifest --output llama.manifest.sgx --sigfile llama.sig \\
   --key /keys/enclave-key.pem >&2
+cp llama.manifest.sgx llama.sig /out/
 cat llama.sig
 """
 
@@ -93,21 +95,26 @@ def measure_image(tag: str, root: Path, run: Run) -> dict:
     image = json.loads(run(["docker", "image", "inspect", tag]))[0]
     config = image["Config"]
     commit = config["Labels"][REVISION_LABEL]
+    # Once pushed, the image is known by its registry digest, which is what `docker pull` checks.
+    pushed = image.get("RepoDigests") or []
+    digest = pushed[0].split("@", 1)[1] if pushed else image["Id"]
     match image["Architecture"]:
         case "amd64":
             keys = root / "data" / "keys"
+            out = root / "build" / "enclave"
             keys.mkdir(parents=True, exist_ok=True)
+            out.mkdir(parents=True, exist_ok=True)
             sig = run([
                 "docker", "run", "--rm", "--platform", "linux/amd64",
-                "-v", f"{keys}:/keys", "-v", f"{root / 'image'}:/image:ro",
+                "-v", f"{keys}:/keys", "-v", f"{out}:/out", "-v", f"{root / 'image'}:/image:ro",
                 "--entrypoint", "/bin/sh", tag, "-c", SIGN_ENCLAVE,
             ])  # fmt: skip
-            return make_release(read_sigstruct(sig), image["Id"], commit)
+            return make_release(read_sigstruct(sig), digest, commit)
         case "arm64":
             sums = run([
                 "docker", "run", "--rm", "--platform", "linux/arm64",
                 "--entrypoint", "sha256sum", tag, *DEV_MEASURED_FILES,
             ])  # fmt: skip
-            return make_release(dev_measurement_from(sums, config), image["Id"], commit)
+            return make_release(dev_measurement_from(sums, config), digest, commit)
         case other:
             raise ValueError(f"{tag} is a {other} image, not amd64 or arm64")

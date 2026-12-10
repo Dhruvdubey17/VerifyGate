@@ -124,21 +124,22 @@ DIGEST = "sha256:" + "d1" * 32
 DEV_ARGV = ["/usr/local/bin/llama-server", "--port", "8443", "-m", "/models/model.gguf"]
 
 
-def inspected(architecture: str) -> bytes:
+def inspected(architecture: str, repo_digests: list[str]) -> bytes:
     config = {
         "Labels": {"org.opencontainers.image.revision": COMMIT},
         "Entrypoint": DEV_ARGV[:1],
         "Cmd": DEV_ARGV[1:],
         "Env": ["PATH=/usr/bin", "EMPTY="],
     }
-    return json.dumps([{"Id": DIGEST, "Architecture": architecture, "Config": config}]).encode()
+    image = {"Id": DIGEST, "RepoDigests": repo_digests, "Architecture": architecture}
+    return json.dumps([{**image, "Config": config}]).encode()
 
 
-def fake_docker(architecture: str, calls: list[list[str]]):
+def fake_docker(architecture: str, calls: list[list[str]], repo_digests: list[str] | None = None):
     def run(command: list[str]) -> bytes:
         calls.append(command)
         if command[:3] == ["docker", "image", "inspect"]:
-            return inspected(architecture)
+            return inspected(architecture, repo_digests or [])
         if "sha256sum" in command:
             sums = f"{'aa' * 32}  /usr/local/bin/llama-server\n{'bb' * 32}  /models/model.gguf\n"
             return sums.encode()
@@ -163,8 +164,20 @@ def test_an_amd64_image_is_signed_in_its_own_gramine_and_released_with_its_mrenc
     sign = calls[1]
     assert sign[:5] == ["docker", "run", "--rm", "--platform", "linux/amd64"]
     assert f"{tmp_path / 'data' / 'keys'}:/keys" in sign
+    assert f"{tmp_path / 'build' / 'enclave'}:/out" in sign
     assert f"{tmp_path / 'image'}:/image:ro" in sign
     assert "verifygate-server:amd64" in sign
+
+
+def test_an_image_pushed_to_a_registry_is_released_with_its_registry_digest(
+    tmp_path: Path,
+) -> None:
+    pushed = "sha256:" + "e2" * 32
+    run = fake_docker("amd64", [], [f"ghcr.io/dhruvdubey17/verifygate-server@{pushed}"])
+
+    release = measure_image("verifygate-server:amd64", tmp_path, run)
+
+    assert release["image_digest"] == pushed
 
 
 def test_an_arm64_image_is_released_with_the_dev_measurement_of_its_files_launch_and_env(
