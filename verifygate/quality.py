@@ -39,8 +39,13 @@ def fetch_questions(seed: int, count: int, get_json: Callable[[str], dict]) -> d
     total = get_json(f"{ROWS_URL}&offset=0&length=1")["num_rows_total"]
     rows = []
     sample = random.Random(seed).sample(range(total), count)  # noqa: S311 (must repeat for a seed)
+    # 100 rows per request, the most the API gives, since it rate-limits a request per row.
+    pages: dict[int, list[dict]] = {}
     for offset in sorted(sample):
-        (row,) = get_json(f"{ROWS_URL}&offset={offset}&length=1")["rows"]
+        page = offset - offset % 100
+        if page not in pages:
+            pages[page] = get_json(f"{ROWS_URL}&offset={page}&length=100")["rows"]
+        row = pages[page][offset - page]
         if row["row_idx"] != offset:
             raise ValueError(f"asked cais/mmlu for row {offset} and got row {row['row_idx']}")
         rows.append({"row_idx": offset, **row["row"]})

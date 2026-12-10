@@ -37,7 +37,14 @@ GATEWAY_LISTEN = "127.0.0.1:18787"
 
 
 def get_json(url: str) -> dict:
-    return httpx.get(url, timeout=60).raise_for_status().json()
+    # The Hugging Face rows API answers 429, with no Retry-After, when asked too often.
+    for _ in range(15):
+        reply = httpx.get(url, timeout=60)
+        if reply.status_code != 429:
+            return reply.raise_for_status().json()
+        print(f"429 from {url}, trying again in 60 s", flush=True)
+        time.sleep(60)
+    raise ValueError(f"{url} still answered 429 after 15 tries")
 
 
 def run_command(command: list[str]) -> bytes:

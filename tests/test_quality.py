@@ -97,3 +97,14 @@ def test_bench_quality_asks_the_dev_server_directly_and_through_the_gateway(
     assert results["mode"] == "dev"
     assert results["clients"]["gated"]["accuracy"] == results["clients"]["standard"]["accuracy"]
     assert [answer["gated"]["letter"] for answer in results["answers"]] == ["C", "B"]
+
+
+def test_the_questions_are_fetched_a_page_of_100_rows_at_a_time() -> None:
+    urls: list[str] = []
+    hub = fake_hub(MMLU["revision"], total=1000)
+
+    questions = fetch_questions(0, 20, lambda url: urls.append(url) or hub(url))
+
+    pages = {row["row_idx"] // 100 for row in questions["rows"]}
+    assert len(urls) == 2 + len(pages)
+    assert all(url.endswith("&length=100") for url in urls[2:])
