@@ -19,3 +19,12 @@ fs.mounts = [
     { path = "/models/model.gguf", uri = "file:/models/model.gguf" },
     { path = "/tmp", type = "tmpfs" },
 ]
+
+# Gramine refuses files that aren't listed, in gramine-direct too. The release manifest lists these as
+# trusted files, hashed at signing; there's no signing step here, so they're listed as allowed.
+sgx.allowed_files = [
+    "file:{{ gramine.runtimedir() }}/",
+    "file:/usr/local/bin/llama-server",
+    "file:/models/model.gguf",
+    "file:/usr/lib/x86_64-linux-gnu/",
+]
