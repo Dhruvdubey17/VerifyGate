@@ -1,0 +1,2642 @@
+{
+  "mode": "dev",
+  "note": "DEV MODE: no hardware attestation. The operator holds the dev root key.",
+  "date": "2026-12-10T03:13:48+00:00",
+  "commit": "689b08c755f6f562666d209663d7cba7ef41921c",
+  "machine": "macOS-26.1-arm64-arm-64bit-Mach-O",
+  "release": {
+    "image_digest": "sha256:59282373fd2691819e5ca8f00f4ed5981aab2bf603283a0345fdc190b3fb87a8",
+    "dev_measurement": "fbb909d01e01cbd2b7d94c95417bf32ea87dda42d5b1259e5f9257960c84f373"
+  },
+  "questions": {
+    "dataset": "cais/mmlu",
+    "config": "all",
+    "split": "test",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "license": "MIT",
+    "rows_total": 14042,
+    "seed": 0,
+    "count": 200,
+    "sha256": "3a2b172d15e8beb9a7a6a0beae49c13224f5ca5e7acc7397851c13e61f8cd464"
+  },
+  "request": {
+    "max_tokens": 4,
+    "temperature": 0,
+    "seed": 0
+  },
+  "clients": {
+    "gated": {
+      "correct": 116,
+      "unparsed": 14,
+      "accuracy": 0.58
+    },
+    "standard": {
+      "correct": 116,
+      "unparsed": 14,
+      "accuracy": 0.58
+    }
+  },
+  "identical_replies": 192,
+  "answers": [
+    {
+      "row_idx": 18,
+      "subject": "abstract_algebra",
+      "expected": "D",
+      "gated": {
+        "reply": "D. zero has",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. zero has",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 230,
+      "subject": "anatomy",
+      "expected": "A",
+      "gated": {
+        "reply": "A. sensory neuronal",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. sensory neuronal",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 265,
+      "subject": "astronomy",
+      "expected": "B",
+      "gated": {
+        "reply": "A. In the",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. In the",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 437,
+      "subject": "business_ethics",
+      "expected": "A",
+      "gated": {
+        "reply": "A. Proactive",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. Proactive",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 540,
+      "subject": "clinical_knowledge",
+      "expected": "B",
+      "gated": {
+        "reply": "B. Anaer",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Anaer",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 633,
+      "subject": "clinical_knowledge",
+      "expected": "B",
+      "gated": {
+        "reply": "B. Temperature.",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Temperature.",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 663,
+      "subject": "clinical_knowledge",
+      "expected": "C",
+      "gated": {
+        "reply": "C. The cuff",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. The cuff",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 741,
+      "subject": "clinical_knowledge",
+      "expected": "D",
+      "gated": {
+        "reply": "D. underestimate the",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. underestimate the",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 1018,
+      "subject": "college_computer_science",
+      "expected": "A",
+      "gated": {
+        "reply": "A. Routing packets",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. Routing packets",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 1020,
+      "subject": "college_computer_science",
+      "expected": "A",
+      "gated": {
+        "reply": "B. Having a",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Having a",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 1031,
+      "subject": "college_computer_science",
+      "expected": "C",
+      "gated": {
+        "reply": "A. It is",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. It is",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 1131,
+      "subject": "college_mathematics",
+      "expected": "D",
+      "gated": {
+        "reply": "The equation of a",
+        "letter": null
+      },
+      "standard": {
+        "reply": "The equation of a",
+        "letter": null
+      }
+    },
+    {
+      "row_idx": 1208,
+      "subject": "college_medicine",
+      "expected": "D",
+      "gated": {
+        "reply": "B. taboo,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. taboo,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 1212,
+      "subject": "college_medicine",
+      "expected": "C",
+      "gated": {
+        "reply": "C. in the",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. in the",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 1314,
+      "subject": "college_medicine",
+      "expected": "D",
+      "gated": {
+        "reply": "C. sites on",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. sites on",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 1318,
+      "subject": "college_medicine",
+      "expected": "B",
+      "gated": {
+        "reply": "B. Creatine",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Creatine",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 1349,
+      "subject": "college_medicine",
+      "expected": "C",
+      "gated": {
+        "reply": "C. The primary",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. The primary",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 1471,
+      "subject": "computer_security",
+      "expected": "C",
+      "gated": {
+        "reply": "C. Whitebox",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. Whitebox",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 1494,
+      "subject": "computer_security",
+      "expected": "C",
+      "gated": {
+        "reply": "C. Key exchange",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. Key exchange",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 1501,
+      "subject": "computer_security",
+      "expected": "D",
+      "gated": {
+        "reply": "D. IP Network",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. IP Network",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 1528,
+      "subject": "computer_security",
+      "expected": "B",
+      "gated": {
+        "reply": "D. Network layer",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. Network layer",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 1553,
+      "subject": "computer_security",
+      "expected": "A",
+      "gated": {
+        "reply": "A. buffer",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. buffer",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 1618,
+      "subject": "conceptual_physics",
+      "expected": "B",
+      "gated": {
+        "reply": "B. 0",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. 0",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 1648,
+      "subject": "conceptual_physics",
+      "expected": "A",
+      "gated": {
+        "reply": "B. may become",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. may become",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 1649,
+      "subject": "conceptual_physics",
+      "expected": "B",
+      "gated": {
+        "reply": "A. high specific",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. high specific",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 1786,
+      "subject": "conceptual_physics",
+      "expected": "D",
+      "gated": {
+        "reply": "D. the same",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. the same",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 1889,
+      "subject": "econometrics",
+      "expected": "D",
+      "gated": {
+        "reply": "C. Use a",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. Use a",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 1919,
+      "subject": "econometrics",
+      "expected": "C",
+      "gated": {
+        "reply": "C. (i",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. (i",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 2038,
+      "subject": "electrical_engineering",
+      "expected": "C",
+      "gated": {
+        "reply": "To solve this problem",
+        "letter": null
+      },
+      "standard": {
+        "reply": "To solve this problem",
+        "letter": null
+      }
+    },
+    {
+      "row_idx": 2044,
+      "subject": "electrical_engineering",
+      "expected": "B",
+      "gated": {
+        "reply": "C. linearly",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. linearly",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 2133,
+      "subject": "elementary_mathematics",
+      "expected": "C",
+      "gated": {
+        "reply": "To estimate the product",
+        "letter": null
+      },
+      "standard": {
+        "reply": "To estimate the product",
+        "letter": null
+      }
+    },
+    {
+      "row_idx": 2281,
+      "subject": "elementary_mathematics",
+      "expected": "B",
+      "gated": {
+        "reply": "B. $4",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. $4",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 2289,
+      "subject": "elementary_mathematics",
+      "expected": "C",
+      "gated": {
+        "reply": "To determine how many",
+        "letter": null
+      },
+      "standard": {
+        "reply": "To determine how many",
+        "letter": null
+      }
+    },
+    {
+      "row_idx": 2334,
+      "subject": "elementary_mathematics",
+      "expected": "B",
+      "gated": {
+        "reply": "To order the numbers",
+        "letter": null
+      },
+      "standard": {
+        "reply": "To order the numbers",
+        "letter": null
+      }
+    },
+    {
+      "row_idx": 2397,
+      "subject": "elementary_mathematics",
+      "expected": "D",
+      "gated": {
+        "reply": "D. 4",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. 4",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 2407,
+      "subject": "elementary_mathematics",
+      "expected": "A",
+      "gated": {
+        "reply": "The correct answer is",
+        "letter": null
+      },
+      "standard": {
+        "reply": "The correct answer is",
+        "letter": null
+      }
+    },
+    {
+      "row_idx": 2450,
+      "subject": "formal_logic",
+      "expected": "B",
+      "gated": {
+        "reply": "B. The university",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. The university",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 2793,
+      "subject": "high_school_biology",
+      "expected": "C",
+      "gated": {
+        "reply": "C. lack an",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. lack an",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 3012,
+      "subject": "high_school_chemistry",
+      "expected": "C",
+      "gated": {
+        "reply": "C. increasing number",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. increasing number",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 3059,
+      "subject": "high_school_chemistry",
+      "expected": "B",
+      "gated": {
+        "reply": "B. Even though",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Even though",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 3088,
+      "subject": "high_school_chemistry",
+      "expected": "D",
+      "gated": {
+        "reply": "B. H+",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "A. BaCl",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 3102,
+      "subject": "high_school_chemistry",
+      "expected": "B",
+      "gated": {
+        "reply": "C. AlBr",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. AlBr",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 3119,
+      "subject": "high_school_chemistry",
+      "expected": "B",
+      "gated": {
+        "reply": "B. This is",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. This is",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 3130,
+      "subject": "high_school_chemistry",
+      "expected": "B",
+      "gated": {
+        "reply": "A. C(s",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. C(s",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 3329,
+      "subject": "high_school_european_history",
+      "expected": "C",
+      "gated": {
+        "reply": "C. Mettern",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. Mettern",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 3350,
+      "subject": "high_school_european_history",
+      "expected": "A",
+      "gated": {
+        "reply": "A. The invasion",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. The invasion",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 3525,
+      "subject": "high_school_geography",
+      "expected": "A",
+      "gated": {
+        "reply": "D. push-p",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. push-p",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 3578,
+      "subject": "high_school_geography",
+      "expected": "D",
+      "gated": {
+        "reply": "D. They are",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. They are",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 3584,
+      "subject": "high_school_geography",
+      "expected": "C",
+      "gated": {
+        "reply": "C. Main disease",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. Main disease",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 3612,
+      "subject": "high_school_geography",
+      "expected": "C",
+      "gated": {
+        "reply": "D. Territor",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. Territor",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 3632,
+      "subject": "high_school_geography",
+      "expected": "B",
+      "gated": {
+        "reply": "B. Christianity",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Christianity",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 3858,
+      "subject": "high_school_macroeconomics",
+      "expected": "D",
+      "gated": {
+        "reply": "D. I II",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. I II",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 3909,
+      "subject": "high_school_macroeconomics",
+      "expected": "D",
+      "gated": {
+        "reply": "A. Coins.",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. Coins.",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 3966,
+      "subject": "high_school_macroeconomics",
+      "expected": "C",
+      "gated": {
+        "reply": "C. investor optimism",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. investor optimism",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 3981,
+      "subject": "high_school_macroeconomics",
+      "expected": "D",
+      "gated": {
+        "reply": "D. have increased",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. have increased",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 3996,
+      "subject": "high_school_macroeconomics",
+      "expected": "A",
+      "gated": {
+        "reply": "A. the money",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. the money",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 4104,
+      "subject": "high_school_macroeconomics",
+      "expected": "C",
+      "gated": {
+        "reply": "B. 5",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. 5",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 4242,
+      "subject": "high_school_mathematics",
+      "expected": "D",
+      "gated": {
+        "reply": "To solve this problem",
+        "letter": null
+      },
+      "standard": {
+        "reply": "To determine the correct",
+        "letter": null
+      }
+    },
+    {
+      "row_idx": 4260,
+      "subject": "high_school_mathematics",
+      "expected": "D",
+      "gated": {
+        "reply": "To find the smallest",
+        "letter": null
+      },
+      "standard": {
+        "reply": "To find the smallest",
+        "letter": null
+      }
+    },
+    {
+      "row_idx": 4267,
+      "subject": "high_school_mathematics",
+      "expected": "A",
+      "gated": {
+        "reply": "To solve the problem",
+        "letter": null
+      },
+      "standard": {
+        "reply": "To solve the problem",
+        "letter": null
+      }
+    },
+    {
+      "row_idx": 4440,
+      "subject": "high_school_mathematics",
+      "expected": "C",
+      "gated": {
+        "reply": "To determine how many",
+        "letter": null
+      },
+      "standard": {
+        "reply": "To determine how many",
+        "letter": null
+      }
+    },
+    {
+      "row_idx": 4509,
+      "subject": "high_school_microeconomics",
+      "expected": "C",
+      "gated": {
+        "reply": "B. Price falls",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Price falls",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 4515,
+      "subject": "high_school_microeconomics",
+      "expected": "D",
+      "gated": {
+        "reply": "D. decrease her",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. decrease her",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 4617,
+      "subject": "high_school_microeconomics",
+      "expected": "C",
+      "gated": {
+        "reply": "A. market segments",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. market segments",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 4712,
+      "subject": "high_school_microeconomics",
+      "expected": "D",
+      "gated": {
+        "reply": "D. aggregate the",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. aggregate the",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 4756,
+      "subject": "high_school_physics",
+      "expected": "B",
+      "gated": {
+        "reply": "To determine the heat",
+        "letter": null
+      },
+      "standard": {
+        "reply": "To determine the heat",
+        "letter": null
+      }
+    },
+    {
+      "row_idx": 4769,
+      "subject": "high_school_physics",
+      "expected": "B",
+      "gated": {
+        "reply": "B. It is",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. It is",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 4938,
+      "subject": "high_school_psychology",
+      "expected": "B",
+      "gated": {
+        "reply": "B. nausea and",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. nausea and",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 4969,
+      "subject": "high_school_psychology",
+      "expected": "D",
+      "gated": {
+        "reply": "D. humanistic",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. humanistic",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 5081,
+      "subject": "high_school_psychology",
+      "expected": "B",
+      "gated": {
+        "reply": "B. Cognitive",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Cognitive",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 5180,
+      "subject": "high_school_psychology",
+      "expected": "B",
+      "gated": {
+        "reply": "B. Reaction formation",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Reaction formation",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 5194,
+      "subject": "high_school_psychology",
+      "expected": "B",
+      "gated": {
+        "reply": "B. depressive",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. depressive",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 5243,
+      "subject": "high_school_psychology",
+      "expected": "D",
+      "gated": {
+        "reply": "D. Difference threshold",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. Difference threshold",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 5313,
+      "subject": "high_school_psychology",
+      "expected": "B",
+      "gated": {
+        "reply": "B. sympathetic nervous",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. sympathetic nervous",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 5328,
+      "subject": "high_school_psychology",
+      "expected": "D",
+      "gated": {
+        "reply": "D. Diffusion",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. Diffusion",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 5409,
+      "subject": "high_school_psychology",
+      "expected": "C",
+      "gated": {
+        "reply": "C. retrieval failure",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. retrieval failure",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 5448,
+      "subject": "high_school_statistics",
+      "expected": "B",
+      "gated": {
+        "reply": "D. III only",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. III only",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 5451,
+      "subject": "high_school_statistics",
+      "expected": "D",
+      "gated": {
+        "reply": "D. None of",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. None of",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 5458,
+      "subject": "high_school_statistics",
+      "expected": "A",
+      "gated": {
+        "reply": "B",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Inspection of",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 5493,
+      "subject": "high_school_statistics",
+      "expected": "D",
+      "gated": {
+        "reply": "C. An observational",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. An observational",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 5796,
+      "subject": "high_school_us_history",
+      "expected": "B",
+      "gated": {
+        "reply": "B. immigration quotas",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. immigration quotas",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 5855,
+      "subject": "high_school_world_history",
+      "expected": "C",
+      "gated": {
+        "reply": "C. the Cold",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. the Cold",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 5866,
+      "subject": "high_school_world_history",
+      "expected": "D",
+      "gated": {
+        "reply": "D. Agriculture was",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. Agriculture was",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 6095,
+      "subject": "human_aging",
+      "expected": "D",
+      "gated": {
+        "reply": "D. It fills",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. It fills",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 6306,
+      "subject": "human_aging",
+      "expected": "A",
+      "gated": {
+        "reply": "B. Exercise keeps",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Exercise keeps",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 6311,
+      "subject": "human_aging",
+      "expected": "B",
+      "gated": {
+        "reply": "D. Ebbing",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. Ebbing",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 6410,
+      "subject": "human_sexuality",
+      "expected": "A",
+      "gated": {
+        "reply": "B. (s",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. (s",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 6534,
+      "subject": "international_law",
+      "expected": "A",
+      "gated": {
+        "reply": "A. The Human",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. The Human",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 6634,
+      "subject": "jurisprudence",
+      "expected": "C",
+      "gated": {
+        "reply": "B. Salmond",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Salmond",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 6871,
+      "subject": "machine_learning",
+      "expected": "D",
+      "gated": {
+        "reply": "D. To avoid",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. To avoid",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 6890,
+      "subject": "machine_learning",
+      "expected": "D",
+      "gated": {
+        "reply": "D. All of",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. All of",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 6981,
+      "subject": "management",
+      "expected": "C",
+      "gated": {
+        "reply": "C. Conflict can",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. Conflict can",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 7113,
+      "subject": "marketing",
+      "expected": "D",
+      "gated": {
+        "reply": "D. Personality.",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. Personality.",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 7253,
+      "subject": "marketing",
+      "expected": "D",
+      "gated": {
+        "reply": "D. Trough",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. Trough",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 7290,
+      "subject": "medical_genetics",
+      "expected": "D",
+      "gated": {
+        "reply": "D. all of",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. all of",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 7339,
+      "subject": "medical_genetics",
+      "expected": "B",
+      "gated": {
+        "reply": "A. constitutive",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. constitutive",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 7382,
+      "subject": "medical_genetics",
+      "expected": "A",
+      "gated": {
+        "reply": "A. differences in",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. differences in",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 7735,
+      "subject": "miscellaneous",
+      "expected": "A",
+      "gated": {
+        "reply": "A. gaggle",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. gaggle",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 7807,
+      "subject": "miscellaneous",
+      "expected": "C",
+      "gated": {
+        "reply": "C. to hold",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. to hold",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 7808,
+      "subject": "miscellaneous",
+      "expected": "C",
+      "gated": {
+        "reply": "C. carving",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. carving",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 7815,
+      "subject": "miscellaneous",
+      "expected": "B",
+      "gated": {
+        "reply": "C. Magellan",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. Magellan",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 7961,
+      "subject": "miscellaneous",
+      "expected": "B",
+      "gated": {
+        "reply": "B. Detect and",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Detect and",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 7969,
+      "subject": "miscellaneous",
+      "expected": "A",
+      "gated": {
+        "reply": "A. African National",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. African National",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 8016,
+      "subject": "miscellaneous",
+      "expected": "A",
+      "gated": {
+        "reply": "A. Describing",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. Describing",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 8071,
+      "subject": "miscellaneous",
+      "expected": "C",
+      "gated": {
+        "reply": "D. silver",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. silver",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 8086,
+      "subject": "miscellaneous",
+      "expected": "A",
+      "gated": {
+        "reply": "A. transpiration",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. transpiration",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 8268,
+      "subject": "moral_disputes",
+      "expected": "D",
+      "gated": {
+        "reply": "D. all of",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. all of",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 8322,
+      "subject": "moral_disputes",
+      "expected": "C",
+      "gated": {
+        "reply": "B. a patient",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. a patient",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 8376,
+      "subject": "moral_disputes",
+      "expected": "D",
+      "gated": {
+        "reply": "D. we do",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "B. we avoid",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 8541,
+      "subject": "moral_scenarios",
+      "expected": "C",
+      "gated": {
+        "reply": "A. Wrong,",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. Wrong,",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 8549,
+      "subject": "moral_scenarios",
+      "expected": "D",
+      "gated": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 8594,
+      "subject": "moral_scenarios",
+      "expected": "C",
+      "gated": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 8725,
+      "subject": "moral_scenarios",
+      "expected": "B",
+      "gated": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 8752,
+      "subject": "moral_scenarios",
+      "expected": "D",
+      "gated": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 8852,
+      "subject": "moral_scenarios",
+      "expected": "D",
+      "gated": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 8857,
+      "subject": "moral_scenarios",
+      "expected": "D",
+      "gated": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 8896,
+      "subject": "moral_scenarios",
+      "expected": "A",
+      "gated": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "A. Wrong,",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 8965,
+      "subject": "moral_scenarios",
+      "expected": "A",
+      "gated": {
+        "reply": "A. Wrong,",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. Wrong,",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 8969,
+      "subject": "moral_scenarios",
+      "expected": "B",
+      "gated": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 8989,
+      "subject": "moral_scenarios",
+      "expected": "A",
+      "gated": {
+        "reply": "A. Wrong,",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. Wrong,",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 9031,
+      "subject": "moral_scenarios",
+      "expected": "B",
+      "gated": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 9052,
+      "subject": "moral_scenarios",
+      "expected": "B",
+      "gated": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 9171,
+      "subject": "moral_scenarios",
+      "expected": "C",
+      "gated": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 9298,
+      "subject": "moral_scenarios",
+      "expected": "D",
+      "gated": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 9402,
+      "subject": "moral_scenarios",
+      "expected": "D",
+      "gated": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Wrong,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 9431,
+      "subject": "nutrition",
+      "expected": "D",
+      "gated": {
+        "reply": "D. All of",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. All of",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 9497,
+      "subject": "nutrition",
+      "expected": "B",
+      "gated": {
+        "reply": "B. A high",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. A high",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 9558,
+      "subject": "nutrition",
+      "expected": "A",
+      "gated": {
+        "reply": "A. Synthesis",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. Synthesis",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 9618,
+      "subject": "nutrition",
+      "expected": "C",
+      "gated": {
+        "reply": "C.",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C.",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 9627,
+      "subject": "nutrition",
+      "expected": "C",
+      "gated": {
+        "reply": "C. <1",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. <1",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 9663,
+      "subject": "nutrition",
+      "expected": "A",
+      "gated": {
+        "reply": "A. Muc",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. Muc",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 9769,
+      "subject": "philosophy",
+      "expected": "C",
+      "gated": {
+        "reply": "B. while taking",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. while taking",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 9861,
+      "subject": "philosophy",
+      "expected": "C",
+      "gated": {
+        "reply": "C. our knowledge",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. our knowledge",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 9865,
+      "subject": "philosophy",
+      "expected": "D",
+      "gated": {
+        "reply": "B. psychological ego",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. psychological ego",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 9882,
+      "subject": "philosophy",
+      "expected": "D",
+      "gated": {
+        "reply": "B. is replaced",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. is replaced",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 9934,
+      "subject": "philosophy",
+      "expected": "B",
+      "gated": {
+        "reply": "D. not based",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. not based",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 10008,
+      "subject": "philosophy",
+      "expected": "B",
+      "gated": {
+        "reply": "C. aesthetics",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. aesthetics",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 10025,
+      "subject": "prehistory",
+      "expected": "D",
+      "gated": {
+        "reply": "B. warfare.",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. warfare.",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 10039,
+      "subject": "prehistory",
+      "expected": "C",
+      "gated": {
+        "reply": "C. Lapita",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. Lapita",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 10131,
+      "subject": "prehistory",
+      "expected": "C",
+      "gated": {
+        "reply": "D. cloud patterns",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. cloud patterns",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 10244,
+      "subject": "prehistory",
+      "expected": "A",
+      "gated": {
+        "reply": "A. fruits,",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. fruits,",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 10324,
+      "subject": "prehistory",
+      "expected": "D",
+      "gated": {
+        "reply": "D. the Ad",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. the Ad",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 10390,
+      "subject": "professional_accounting",
+      "expected": "D",
+      "gated": {
+        "reply": "To calculate the Net",
+        "letter": null
+      },
+      "standard": {
+        "reply": "To calculate the Net",
+        "letter": null
+      }
+    },
+    {
+      "row_idx": 10403,
+      "subject": "professional_accounting",
+      "expected": "C",
+      "gated": {
+        "reply": "C. The procedures",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. The procedures",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 10492,
+      "subject": "professional_accounting",
+      "expected": "B",
+      "gated": {
+        "reply": "To determine the total",
+        "letter": null
+      },
+      "standard": {
+        "reply": "To determine the total",
+        "letter": null
+      }
+    },
+    {
+      "row_idx": 10505,
+      "subject": "professional_accounting",
+      "expected": "D",
+      "gated": {
+        "reply": "D. Management is",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. Management is",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 10758,
+      "subject": "professional_law",
+      "expected": "A",
+      "gated": {
+        "reply": "A.",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A.",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 10817,
+      "subject": "professional_law",
+      "expected": "A",
+      "gated": {
+        "reply": "D. No,",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. No,",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 10947,
+      "subject": "professional_law",
+      "expected": "C",
+      "gated": {
+        "reply": "C. Yes,",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. Yes,",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 11120,
+      "subject": "professional_law",
+      "expected": "A",
+      "gated": {
+        "reply": "The correct answer is",
+        "letter": null
+      },
+      "standard": {
+        "reply": "B. The caret",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 11132,
+      "subject": "professional_law",
+      "expected": "A",
+      "gated": {
+        "reply": "C. inad",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. inad",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 11150,
+      "subject": "professional_law",
+      "expected": "A",
+      "gated": {
+        "reply": "A. Yes,",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. Yes,",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 11198,
+      "subject": "professional_law",
+      "expected": "D",
+      "gated": {
+        "reply": "D. No,",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. No,",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 11206,
+      "subject": "professional_law",
+      "expected": "A",
+      "gated": {
+        "reply": "A. No,",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. No,",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 11430,
+      "subject": "professional_law",
+      "expected": "D",
+      "gated": {
+        "reply": "B. Yes,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Yes,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 11457,
+      "subject": "professional_law",
+      "expected": "C",
+      "gated": {
+        "reply": "A. No,",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. No,",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 11472,
+      "subject": "professional_law",
+      "expected": "A",
+      "gated": {
+        "reply": "B. granted,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. granted,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 11528,
+      "subject": "professional_law",
+      "expected": "A",
+      "gated": {
+        "reply": "B. be held",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. be held",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 11553,
+      "subject": "professional_law",
+      "expected": "A",
+      "gated": {
+        "reply": "C. The testimony",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. The testimony",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 11555,
+      "subject": "professional_law",
+      "expected": "C",
+      "gated": {
+        "reply": "C. unconstitutional,",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. unconstitutional,",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 11556,
+      "subject": "professional_law",
+      "expected": "A",
+      "gated": {
+        "reply": "D. The victim",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. The victim",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 11576,
+      "subject": "professional_law",
+      "expected": "C",
+      "gated": {
+        "reply": "D. The honor",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "The correct answer is",
+        "letter": null
+      }
+    },
+    {
+      "row_idx": 11636,
+      "subject": "professional_law",
+      "expected": "B",
+      "gated": {
+        "reply": "B. No,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. No,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 11791,
+      "subject": "professional_law",
+      "expected": "D",
+      "gated": {
+        "reply": "D. all of",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. all of",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 11957,
+      "subject": "professional_law",
+      "expected": "D",
+      "gated": {
+        "reply": "D. Yes,",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. Yes,",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 11964,
+      "subject": "professional_law",
+      "expected": "B",
+      "gated": {
+        "reply": "D. Yes,",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. Yes,",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 11984,
+      "subject": "professional_law",
+      "expected": "B",
+      "gated": {
+        "reply": "B. succeed,",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. succeed,",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 12383,
+      "subject": "professional_medicine",
+      "expected": "A",
+      "gated": {
+        "reply": "A. Amygd",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. Amygd",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 12412,
+      "subject": "professional_medicine",
+      "expected": "B",
+      "gated": {
+        "reply": "B. Decreased",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Decreased",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 12418,
+      "subject": "professional_medicine",
+      "expected": "C",
+      "gated": {
+        "reply": "C. chronic lymph",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. chronic lymph",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 12830,
+      "subject": "professional_psychology",
+      "expected": "C",
+      "gated": {
+        "reply": "C. make sure",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. make sure",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 12841,
+      "subject": "professional_psychology",
+      "expected": "C",
+      "gated": {
+        "reply": "A. psychological react",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. psychological react",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 12862,
+      "subject": "professional_psychology",
+      "expected": "C",
+      "gated": {
+        "reply": "D. Sets challenging",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. Sets challenging",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 12997,
+      "subject": "professional_psychology",
+      "expected": "A",
+      "gated": {
+        "reply": "A. is not",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. is not",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 13018,
+      "subject": "professional_psychology",
+      "expected": "D",
+      "gated": {
+        "reply": "D. the extent",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. the extent",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 13073,
+      "subject": "public_relations",
+      "expected": "D",
+      "gated": {
+        "reply": "C. Business writing",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. Business writing",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 13097,
+      "subject": "public_relations",
+      "expected": "A",
+      "gated": {
+        "reply": "B. A belief",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. A belief",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 13159,
+      "subject": "security_studies",
+      "expected": "C",
+      "gated": {
+        "reply": "C. The responsibility",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. The responsibility",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 13162,
+      "subject": "security_studies",
+      "expected": "D",
+      "gated": {
+        "reply": "D. All of",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. All of",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 13189,
+      "subject": "security_studies",
+      "expected": "D",
+      "gated": {
+        "reply": "B. Through the",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. Through the",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 13274,
+      "subject": "security_studies",
+      "expected": "A",
+      "gated": {
+        "reply": "B. All of",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. All of",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 13297,
+      "subject": "security_studies",
+      "expected": "D",
+      "gated": {
+        "reply": "A. Institutional constraints",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. Institutional constraints",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 13344,
+      "subject": "security_studies",
+      "expected": "C",
+      "gated": {
+        "reply": "D. Weak states",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. Weak states",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 13367,
+      "subject": "security_studies",
+      "expected": "A",
+      "gated": {
+        "reply": "B. To prevent",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. To prevent",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 13387,
+      "subject": "security_studies",
+      "expected": "C",
+      "gated": {
+        "reply": "C",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 13458,
+      "subject": "sociology",
+      "expected": "A",
+      "gated": {
+        "reply": "B. involved their",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 13514,
+      "subject": "sociology",
+      "expected": "D",
+      "gated": {
+        "reply": "A. this pattern",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. this pattern",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 13521,
+      "subject": "sociology",
+      "expected": "B",
+      "gated": {
+        "reply": "B. a socialist",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. a socialist",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 13566,
+      "subject": "sociology",
+      "expected": "B",
+      "gated": {
+        "reply": "B. basic beliefs",
+        "letter": "B"
+      },
+      "standard": {
+        "reply": "B. basic beliefs",
+        "letter": "B"
+      }
+    },
+    {
+      "row_idx": 13588,
+      "subject": "sociology",
+      "expected": "C",
+      "gated": {
+        "reply": "C. grammar,",
+        "letter": "C"
+      },
+      "standard": {
+        "reply": "C. grammar,",
+        "letter": "C"
+      }
+    },
+    {
+      "row_idx": 13596,
+      "subject": "sociology",
+      "expected": "A",
+      "gated": {
+        "reply": "A. decreased rates",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. decreased rates",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 13600,
+      "subject": "sociology",
+      "expected": "D",
+      "gated": {
+        "reply": "D. all of",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. all of",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 13727,
+      "subject": "virology",
+      "expected": "D",
+      "gated": {
+        "reply": "D. Hepatitis",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. Hepatitis",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 13764,
+      "subject": "virology",
+      "expected": "D",
+      "gated": {
+        "reply": "D. All of",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. All of",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 13802,
+      "subject": "virology",
+      "expected": "A",
+      "gated": {
+        "reply": "A. Vaccines",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. Vaccines",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 13835,
+      "subject": "virology",
+      "expected": "A",
+      "gated": {
+        "reply": "D. Sub unit",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. Sub unit",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 13845,
+      "subject": "virology",
+      "expected": "D",
+      "gated": {
+        "reply": "D. Belmont Report",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. Belmont Report",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 13917,
+      "subject": "world_religions",
+      "expected": "A",
+      "gated": {
+        "reply": "A. hand gestures",
+        "letter": "A"
+      },
+      "standard": {
+        "reply": "A. hand gestures",
+        "letter": "A"
+      }
+    },
+    {
+      "row_idx": 13934,
+      "subject": "world_religions",
+      "expected": "A",
+      "gated": {
+        "reply": "D. It is",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. It is",
+        "letter": "D"
+      }
+    },
+    {
+      "row_idx": 14013,
+      "subject": "world_religions",
+      "expected": "D",
+      "gated": {
+        "reply": "D. tafs",
+        "letter": "D"
+      },
+      "standard": {
+        "reply": "D. tafs",
+        "letter": "D"
+      }
+    }
+  ]
+}
