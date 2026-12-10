@@ -7,6 +7,8 @@ import random
 import re
 from collections.abc import Callable
 
+import httpx
+
 MMLU = {
     "dataset": "cais/mmlu",
     "config": "all",
@@ -17,6 +19,7 @@ MMLU = {
 HUB_URL = "https://huggingface.co/api/datasets/cais/mmlu"
 ROWS_URL = "https://datasets-server.huggingface.co/rows?dataset=cais/mmlu&config=all&split=test"
 PROMPT = "Answer with the letter of the correct choice only."
+LETTER_REQUEST = {"max_tokens": 4, "temperature": 0, "seed": 0}
 
 # "B", "B.", "(B)", "The answer is B", and "B. 4", which is how the model writes it. A letter
 # must end the reply or be followed by ".", ")" or ":", so "A lot" is refused, as is lowercase "a".
@@ -78,3 +81,10 @@ def quality(rows: list[dict], ask: dict[str, Callable[[str], str]]) -> dict:
     first, second = ask
     identical = sum(answer[first]["reply"] == answer[second]["reply"] for answer in answers)
     return {"clients": clients, "identical_replies": identical, "answers": answers}
+
+
+def ask_letter(client: httpx.Client, prompt: str) -> str:
+    request = {"messages": [{"role": "user", "content": prompt}], **LETTER_REQUEST}
+    reply = client.post("/v1/chat/completions", json=request)
+    reply.raise_for_status()
+    return reply.json()["choices"][0]["message"]["content"]

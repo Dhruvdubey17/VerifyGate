@@ -6,6 +6,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
+from tests.test_image import REPO
+from verifygate import cli
 from verifygate.quality import MMLU, fetch_questions, parse_letter, quality
 
 
@@ -75,3 +77,23 @@ def test_quality_scores_each_client_and_counts_the_replies_that_are_identical() 
     assert result["identical_replies"] == 3
     assert result["answers"][0]["standard"] == {"reply": "maybe", "letter": None}
     assert "A. w\nB. x\nC. y\nD. z" in sent[0]
+
+
+@pytest.mark.docker
+@pytest.mark.model
+def test_bench_quality_asks_the_dev_server_directly_and_through_the_gateway(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(REPO)
+    rows = [
+        {"row_idx": 0, "subject": "geography", "question": "What is the capital of France?",
+         "choices": ["Berlin", "Madrid", "Paris", "Rome"], "answer": 2},
+        {"row_idx": 1, "subject": "arithmetic", "question": "What is 2 + 2?",
+         "choices": ["3", "4", "5", "22"], "answer": 1},
+    ]  # fmt: skip
+
+    results = cli.bench_quality(REPO, cli.run_command, {"sha256": "test", "rows": rows})
+
+    assert results["mode"] == "dev"
+    assert results["clients"]["gated"]["accuracy"] == results["clients"]["standard"]["accuracy"]
+    assert [answer["gated"]["letter"] for answer in results["answers"]] == ["C", "B"]

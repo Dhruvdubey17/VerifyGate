@@ -5,6 +5,8 @@ from collections.abc import Callable
 import httpx
 import pytest
 
+from tests.test_image import REPO
+from verifygate import cli
 from verifygate.latency import paired, percentiles, summary, time_request
 
 
@@ -55,3 +57,20 @@ def test_a_streamed_answer_is_timed_and_a_stream_without_a_token_is_refused() ->
     assert time_request(streaming_server(role, red, "[DONE]"), stream=True) >= 0
     with pytest.raises(ValueError, match="the streamed answer carried no token"):
         time_request(streaming_server(role, "[DONE]"), stream=True)
+
+
+@pytest.mark.docker
+@pytest.mark.model
+def test_bench_latency_times_the_dev_server_directly_and_through_the_gateway(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for count in ("WARM_UP", "LATENCY_COUNT", "STREAM_COUNT"):
+        monkeypatch.setattr(cli, count, 2)
+    monkeypatch.chdir(REPO)
+
+    results = cli.bench_latency(REPO, cli.run_command)
+
+    assert results["mode"] == "dev"
+    assert results["non_streaming"]["count"] == 2
+    assert len(results["time_to_first_token"]["pairs"]) == 2
+    assert results["first_gated_request"]["ms"] > 0
