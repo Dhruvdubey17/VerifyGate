@@ -1,8 +1,12 @@
-"""Answer quality: reading the letter out of a reply."""
+"""Answer quality: sampling the MMLU questions and reading the letter out of a reply."""
+
+import random
+from collections.abc import Callable
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from verifygate.quality import parse_letter
+from verifygate.quality import MMLU, fetch_questions, parse_letter
 
 
 @pytest.mark.parametrize("reply", ["B", "B.", "(B)", "The answer is B", " the answer is (B).\n"])
@@ -15,3 +19,34 @@ def test_the_letter_parser_reads_a_plain_letter_and_the_usual_ways_of_writing_on
 @pytest.mark.parametrize("reply", ["maybe", "", "E", "A or B", "b"])
 def test_the_letter_parser_refuses_a_reply_that_is_not_one_letter(reply: str) -> None:
     assert parse_letter(reply) is None
+
+
+def fake_hub(revision: str, total: int = 50) -> Callable[[str], dict]:
+    def get_json(url: str) -> dict:
+        if url.startswith("https://huggingface.co/api/datasets/cais/mmlu"):
+            return {"sha": revision}
+        query = parse_qs(urlsplit(url).query)
+        offset, length = int(query["offset"][0]), int(query["length"][0])
+        rows = [
+            {"row_idx": n, "row": {"question": f"q{n}", "subject": "s", "choices": list("wxyz"),
+                                   "answer": n % 4}}
+            for n in range(offset, min(offset + length, total))
+        ]  # fmt: skip
+        return {"rows": rows, "num_rows_total": total}
+
+    return get_json
+
+
+def test_the_sampled_questions_are_the_rows_at_offsets_drawn_from_the_seed() -> None:
+    questions = fetch_questions(0, 5, fake_hub(MMLU["revision"]))
+
+    offsets = [row["row_idx"] for row in questions["rows"]]
+    assert offsets == sorted(random.Random(0).sample(range(50), 5))  # noqa: S311
+    assert [row["question"] for row in questions["rows"]] == [f"q{n}" for n in offsets]
+    assert questions["revision"] == MMLU["revision"]
+    assert questions == fetch_questions(0, 5, fake_hub(MMLU["revision"]))
+
+
+def test_questions_from_a_dataset_revision_other_than_the_pinned_one_are_refused() -> None:
+    with pytest.raises(ValueError, match="cais/mmlu is at revision 1234, not the pinned c30699e8"):
+        fetch_questions(0, 5, fake_hub("1234"))
