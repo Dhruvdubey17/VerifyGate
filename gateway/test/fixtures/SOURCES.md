@@ -69,3 +69,15 @@ rm -rf build/fixture-root
 
 The cert's own validity is one day, which the evidence check doesn't read: the gateway trusts the
 signed claim and pins the key, not the cert's dates.
+
+## verifygate-v0.1.0.sigstore.json
+
+VerifyGate's own release bundle (bundle v0.3, DSSE, predicate type
+`https://github.com/Dhruvdubey17/VerifyGate/release/v1`), saved on 2026-12-10 from the
+`release.sigstore.json` asset of `https://github.com/Dhruvdubey17/VerifyGate/releases/tag/v0.1.0`
+(that file had sha256 `7fda4bb5099fc8088bbc8e9fefa7994e7108c346247f0e9cdfc740b807167609`;
+saved here with two-space indent). Made by `.github/workflows/release.yml` at commit e20158e, run
+48572120178. Signed by `https://github.com/Dhruvdubey17/VerifyGate/.github/workflows/release.yml@refs/tags/v0.1.0`
+through `https://token.actions.githubusercontent.com`, public log index 4333176691. Its release has
+MRENCLAVE `e8a17225a5c3b366bfebd65738831e9888fc88ed63309b888c47770160f52724`. MIT, like the rest
+of this repo.

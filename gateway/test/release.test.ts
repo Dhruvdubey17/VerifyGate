@@ -52,6 +52,22 @@ test("the real bundle also verifies against the trusted root fetched through TUF
   assert.equal(verifyBundle(realBundle(), TRUE_IDENTITY, liveRoot).logIndex, "4087625962");
 });
 
+test("VerifyGate's v0.1.0 bundle verifies with its release workflow's identity and gives back the enclave", () => {
+  const bundle = JSON.parse(
+    readFileSync(new URL("verifygate-v0.1.0.sigstore.json", FIXTURES), "utf8"),
+  );
+  const identity =
+    "https://github.com/Dhruvdubey17/VerifyGate/.github/workflows/release.yml@refs/tags/v0.1.0";
+
+  const { statement, logIndex } = verifyBundle(bundle, identity, TRUSTED_ROOT);
+
+  assert.equal(logIndex, "4333176691");
+  assert.equal(
+    readRelease(statement).mr_enclave,
+    "e8a17225a5c3b366bfebd65738831e9888fc88ed63309b888c47770160f52724",
+  );
+});
+
 test("a bundle signed by a different identity is refused", () => {
   const other = "https://github.com/someone/else/.github/workflows/release.yml@refs/heads/main";
 
