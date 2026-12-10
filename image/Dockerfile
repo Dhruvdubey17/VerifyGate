@@ -47,6 +47,8 @@ RUN if [ "$TARGETARCH" = amd64 ]; then \
  && strip build/bin/llama-server
 
 FROM base
+# ghcr links the package to this repo by this label, which lets the release workflow's token push it.
+LABEL org.opencontainers.image.source=https://github.com/Dhruvdubey17/VerifyGate
 ARG MODEL_FILE
 RUN apt-get install -y --no-install-recommends libssl3t64 libgomp1 \
  && rm -rf /var/lib/apt/lists/*
