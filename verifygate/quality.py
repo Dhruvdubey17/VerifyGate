@@ -16,6 +16,7 @@ MMLU = {
 }
 HUB_URL = "https://huggingface.co/api/datasets/cais/mmlu"
 ROWS_URL = "https://datasets-server.huggingface.co/rows?dataset=cais/mmlu&config=all&split=test"
+PROMPT = "Answer with the letter of the correct choice only."
 
 # "B", "B.", "(B)" and "The answer is B". A lowercase letter is refused, since "a" is also a word.
 LETTER = re.compile(r"(?i:the answer is:?\s*)?\(?([ABCD])\)?\.?")
@@ -47,3 +48,32 @@ def fetch_questions(seed: int, count: int, get_json: Callable[[str], dict]) -> d
         "sha256": digest,
         "rows": rows,
     }
+
+
+def quality(rows: list[dict], ask: dict[str, Callable[[str], str]]) -> dict:
+    # ask maps each client's name to a function that sends one prompt and gives back the reply.
+    answers = []
+    for row in rows:
+        lines = [PROMPT, "", row["question"]]
+        lines += [
+            f"{letter}. {choice}" for letter, choice in zip("ABCD", row["choices"], strict=True)
+        ]
+        prompt = "\n".join([*lines, "Answer:"])
+        answer = {"row_idx": row["row_idx"], "subject": row["subject"]}
+        answer["expected"] = "ABCD"[row["answer"]]
+        for client, send in ask.items():
+            reply = send(prompt)
+            answer[client] = {"reply": reply, "letter": parse_letter(reply)}
+        answers.append(answer)
+    clients = {}
+    for client in ask:
+        correct = sum(answer[client]["letter"] == answer["expected"] for answer in answers)
+        unparsed = sum(answer[client]["letter"] is None for answer in answers)
+        clients[client] = {
+            "correct": correct,
+            "unparsed": unparsed,
+            "accuracy": correct / len(answers),
+        }
+    first, second = ask
+    identical = sum(answer[first]["reply"] == answer[second]["reply"] for answer in answers)
+    return {"clients": clients, "identical_replies": identical, "answers": answers}

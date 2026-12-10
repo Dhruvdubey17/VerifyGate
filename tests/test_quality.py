@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from verifygate.quality import MMLU, fetch_questions, parse_letter
+from verifygate.quality import MMLU, fetch_questions, parse_letter, quality
 
 
 @pytest.mark.parametrize("reply", ["B", "B.", "(B)", "The answer is B", " the answer is (B).\n"])
@@ -28,7 +28,7 @@ def fake_hub(revision: str, total: int = 50) -> Callable[[str], dict]:
         query = parse_qs(urlsplit(url).query)
         offset, length = int(query["offset"][0]), int(query["length"][0])
         rows = [
-            {"row_idx": n, "row": {"question": f"q{n}", "subject": "s", "choices": list("wxyz"),
+            {"row_idx": n, "row": {"question": f"q{n}?", "subject": "s", "choices": list("wxyz"),
                                    "answer": n % 4}}
             for n in range(offset, min(offset + length, total))
         ]  # fmt: skip
@@ -42,7 +42,7 @@ def test_the_sampled_questions_are_the_rows_at_offsets_drawn_from_the_seed() -> 
 
     offsets = [row["row_idx"] for row in questions["rows"]]
     assert offsets == sorted(random.Random(0).sample(range(50), 5))  # noqa: S311
-    assert [row["question"] for row in questions["rows"]] == [f"q{n}" for n in offsets]
+    assert [row["question"] for row in questions["rows"]] == [f"q{n}?" for n in offsets]
     assert questions["revision"] == MMLU["revision"]
     assert questions == fetch_questions(0, 5, fake_hub(MMLU["revision"]))
 
@@ -50,3 +50,26 @@ def test_the_sampled_questions_are_the_rows_at_offsets_drawn_from_the_seed() -> 
 def test_questions_from_a_dataset_revision_other_than_the_pinned_one_are_refused() -> None:
     with pytest.raises(ValueError, match="cais/mmlu is at revision 1234, not the pinned c30699e8"):
         fetch_questions(0, 5, fake_hub("1234"))
+
+
+def test_quality_scores_each_client_and_counts_the_replies_that_are_identical() -> None:
+    rows = fetch_questions(0, 4, fake_hub(MMLU["revision"]))["rows"]
+    right = {row["question"]: "ABCD"[row["answer"]] for row in rows}
+    sent: list[str] = []
+
+    def gated(prompt: str) -> str:
+        sent.append(prompt)
+        return next(f"{letter}." for question, letter in right.items() if question in prompt)
+
+    def standard(prompt: str) -> str:
+        return "maybe" if rows[0]["question"] in prompt else gated(prompt)
+
+    result = quality(rows, {"gated": gated, "standard": standard})
+
+    assert result["clients"] == {
+        "gated": {"correct": 4, "unparsed": 0, "accuracy": 1.0},
+        "standard": {"correct": 3, "unparsed": 1, "accuracy": 0.75},
+    }
+    assert result["identical_replies"] == 3
+    assert result["answers"][0]["standard"] == {"reply": "maybe", "letter": None}
+    assert "A. w\nB. x\nC. y\nD. z" in sent[0]
