@@ -18,12 +18,13 @@ HUB_URL = "https://huggingface.co/api/datasets/cais/mmlu"
 ROWS_URL = "https://datasets-server.huggingface.co/rows?dataset=cais/mmlu&config=all&split=test"
 PROMPT = "Answer with the letter of the correct choice only."
 
-# "B", "B.", "(B)" and "The answer is B". A lowercase letter is refused, since "a" is also a word.
-LETTER = re.compile(r"(?i:the answer is:?\s*)?\(?([ABCD])\)?\.?")
+# "B", "B.", "(B)", "The answer is B", and "B. 4", which is how the model writes it. A letter
+# must end the reply or be followed by ".", ")" or ":", so "A lot" is refused, as is lowercase "a".
+LETTER = re.compile(r"(?i:the answer is:?\s*)?\(?([ABCD])(?:[.):]|\Z)")
 
 
 def parse_letter(reply: str) -> str | None:
-    match = LETTER.fullmatch(reply.strip())
+    match = LETTER.match(reply.strip())
     return match.group(1) if match else None
 
 
