@@ -1,6 +1,7 @@
 // Takes the server, the release and how it was checked, a function that attests the server, a log
 // and a clock. Gives back the local HTTP server: it forwards /v1/* over a pinned connection while
 // the server is verified, answers 502 with the reason otherwise, and serves the status page on /.
+// Only requests addressed to 127.0.0.1 or localhost at its own port are answered.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { type Agent, request as httpsRequest } from "node:https";
 import { pipeline } from "node:stream";
@@ -52,6 +53,16 @@ export function gate(
   };
 
   const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
+    // A web page that rebinds its own DNS name to 127.0.0.1 still sends its name as the Host.
+    const port = request.socket.localPort;
+    const host = request.headers.host;
+    if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) {
+      return refuse(
+        response,
+        403,
+        `the Host header ${host} is not 127.0.0.1:${port} or localhost:${port}`,
+      );
+    }
     // Before the DEV MODE line, so a page refreshing every 5 seconds doesn't flood the log.
     if (request.url === "/") {
       response.writeHead(200, {

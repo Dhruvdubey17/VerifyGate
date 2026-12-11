@@ -3,7 +3,12 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { once } from "node:events";
-import type { IncomingMessage, Server, ServerResponse } from "node:http";
+import {
+  request as httpRequest,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from "node:http";
 import { createServer } from "node:https";
 import type { AddressInfo } from "node:net";
 import { type TestContext, test } from "node:test";
@@ -259,4 +264,41 @@ test("the status page lists the last 20 refused requests, newest first", async (
   assert.equal(times.length, 20);
   assert.equal(times[0], "1970-01-01T00:00:21.000Z");
   assert.equal(times[19], "1970-01-01T00:00:02.000Z");
+});
+
+// fetch won't set a Host header, so this sends one by hand.
+async function withHost(base: string, path: string, host: string) {
+  const request = httpRequest(`${base}${path}`, { headers: { host } }).end();
+  const [response] = (await once(request, "response")) as [IncomingMessage];
+  let body = "";
+  for await (const chunk of response) body += chunk;
+  return { status: response.statusCode, body };
+}
+
+test("a request whose Host is not 127.0.0.1 or localhost at the gateway's port gets 403 on / and /v1/*", async (t) => {
+  const honest = await upstream(t, MEASUREMENT);
+  const { base } = await startGate(t, honest.url);
+  const port = new URL(base).port;
+
+  for (const path of ["/", "/v1/models"]) {
+    for (const host of ["rebind.example.com", `rebind.example.com:${port}`, "127.0.0.1:1"]) {
+      const { status, body } = await withHost(base, path, host);
+      assert.equal(status, 403);
+      assert.equal(
+        JSON.parse(body).error.message,
+        `the Host header ${host} is not 127.0.0.1:${port} or localhost:${port}`,
+      );
+    }
+  }
+  assert.deepEqual(honest.seen, []);
+});
+
+test("a request whose Host is localhost at the gateway's port is served", async (t) => {
+  const honest = await upstream(t, MEASUREMENT);
+  const { base } = await startGate(t, honest.url);
+  const port = new URL(base).port;
+
+  assert.equal((await withHost(base, "/", `localhost:${port}`)).status, 200);
+  assert.equal((await withHost(base, "/v1/models", `localhost:${port}`)).status, 200);
+  assert.deepEqual(honest.seen, ["GET /v1/models"]);
 });
