@@ -7,7 +7,6 @@ import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { createServer } from "node:https";
 import type { AddressInfo } from "node:net";
 import { type TestContext, test } from "node:test";
-import { setTimeout } from "node:timers/promises";
 import { attest } from "../src/attest.ts";
 import { gate } from "../src/gate.ts";
 import type { Release } from "../src/release.ts";
@@ -52,19 +51,29 @@ async function stop(server: Server): Promise<void> {
   await once(server, "close");
 }
 
-// The gate on a free local port, attesting `server` for real, with a count of its attests.
+// The gate on a free local port, attesting `server` for real, with a count of its attests. Returns
+// once the gate's first attest has finished, so a test that swaps the server swaps it after that.
 async function startGate(t: TestContext, server: URL, now = Date.now) {
   const counts = { attests: 0 };
   const lines: string[] = [];
+  let first: Promise<unknown> | undefined;
   const local = gate(
     server,
     DEV_RELEASE,
     "dev release in the test",
     () => {
       counts.attests += 1;
-      return attest(server, DEV_RELEASE, { devRoot: ROOT.publicKey }, { allowTcb: [] }, () => {
-        throw new Error("dev mode fetches no collateral");
-      });
+      const evidence = attest(
+        server,
+        DEV_RELEASE,
+        { devRoot: ROOT.publicKey },
+        { allowTcb: [] },
+        () => {
+          throw new Error("dev mode fetches no collateral");
+        },
+      );
+      first ??= evidence;
+      return evidence;
     },
     (line) => lines.push(line),
     now,
@@ -72,6 +81,7 @@ async function startGate(t: TestContext, server: URL, now = Date.now) {
   local.listen(0, "127.0.0.1");
   await once(local, "listening");
   t.after(() => stop(local));
+  await first;
   const base = `http://127.0.0.1:${(local.address() as AddressInfo).port}`;
   return { base, counts, lines };
 }
@@ -224,12 +234,7 @@ test("opening the status page never attests and sends nothing to the server", as
   const wrong = await upstream(t, WRONG);
   const clock = { now: 0 };
   const { base, counts } = await startGate(t, wrong.url, () => clock.now);
-  let page = await (await fetch(`${base}/`)).text();
-  // The page doesn't wait for the attest the gate starts with, so wait for it here.
-  while (page.includes("checking the server")) {
-    await setTimeout(10);
-    page = await (await fetch(`${base}/`)).text();
-  }
+  const page = await (await fetch(`${base}/`)).text();
   clock.now = 60_000;
 
   await fetch(`${base}/`);
