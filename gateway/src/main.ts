@@ -47,6 +47,7 @@ async function start(argv: string[]): Promise<void> {
   }
 
   let release: Release;
+  let releaseCheck: string;
   let trust: Trust = {};
   const devMode = values.release !== undefined || values["dev-root"] !== undefined;
   const sgxMode =
@@ -65,7 +66,8 @@ async function start(argv: string[]): Promise<void> {
     }
     trust = { devRoot };
     log(DEV_MODE);
-    log(`dev release ${values.release}, dev measurement ${release.dev_measurement}`);
+    releaseCheck = `dev release ${values.release}, dev measurement ${release.dev_measurement}`;
+    log(releaseCheck);
   } else {
     if (values.bundle === undefined || values.identity === undefined) {
       throw new Error("give --bundle and --identity, or --release and --dev-root");
@@ -73,7 +75,8 @@ async function start(argv: string[]): Promise<void> {
     const bundle = JSON.parse(readFileSync(values.bundle, "utf8"));
     const { statement, logIndex } = verifyBundle(bundle, values.identity, await getTrustedRoot());
     release = readRelease(statement);
-    log(`release signed by ${values.identity}, public log index ${logIndex}`);
+    releaseCheck = `release signed by ${values.identity}, public log index ${logIndex}`;
+    log(releaseCheck);
     const allowed = ["UpToDate", ...values["allow-tcb"]].join(", ");
     log(`expecting enclave ${release.mr_enclave}, TCB status ${allowed}`);
   }
@@ -82,6 +85,7 @@ async function start(argv: string[]): Promise<void> {
   const local = gate(
     server,
     release,
+    releaseCheck,
     () => attest(server, release, trust, policy, getCollateralFromPcs),
     log,
   );

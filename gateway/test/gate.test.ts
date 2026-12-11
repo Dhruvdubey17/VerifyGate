@@ -7,6 +7,7 @@ import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { createServer } from "node:https";
 import type { AddressInfo } from "node:net";
 import { type TestContext, test } from "node:test";
+import { setTimeout } from "node:timers/promises";
 import { attest } from "../src/attest.ts";
 import { gate } from "../src/gate.ts";
 import type { Release } from "../src/release.ts";
@@ -58,6 +59,7 @@ async function startGate(t: TestContext, server: URL, now = Date.now) {
   const local = gate(
     server,
     DEV_RELEASE,
+    "dev release in the test",
     () => {
       counts.attests += 1;
       return attest(server, DEV_RELEASE, { devRoot: ROOT.publicKey }, { allowTcb: [] }, () => {
@@ -199,4 +201,57 @@ test("a refused server is attested again on a request 10 seconds later, not befo
   assert.equal(early.status, 502);
   assert.equal(later.status, 200);
   assert.equal(counts.attests, 2);
+});
+
+test("the status page shows the verified dev measurement and pin once a request has gone through", async (t) => {
+  const honest = await upstream(t, MEASUREMENT);
+  const { base } = await startGate(t, honest.url);
+  assert.equal((await chat(base)).status, 200);
+
+  const response = await fetch(`${base}/`);
+  const page = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "text/html; charset=utf-8");
+  assert.equal(response.headers.get("content-security-policy"), "default-src 'none'");
+  assert.match(page, /DEV MODE: no hardware attestation/);
+  assert.match(page, /dev release in the test/);
+  assert.match(page, new RegExp(`verified at [\\s\\S]*${MEASUREMENT}`));
+  assert.match(page, /Pinned key<\/dt><dd>sha256:[0-9a-f]{64}</);
+});
+
+test("opening the status page never attests and sends nothing to the server", async (t) => {
+  const wrong = await upstream(t, WRONG);
+  const clock = { now: 0 };
+  const { base, counts } = await startGate(t, wrong.url, () => clock.now);
+  let page = await (await fetch(`${base}/`)).text();
+  // The page doesn't wait for the attest the gate starts with, so wait for it here.
+  while (page.includes("checking the server")) {
+    await setTimeout(10);
+    page = await (await fetch(`${base}/`)).text();
+  }
+  clock.now = 60_000;
+
+  await fetch(`${base}/`);
+
+  assert.match(page, /refused at 1970-01-01T00:00:00.000Z: dev server 88/);
+  assert.equal(counts.attests, 1);
+  assert.deepEqual(wrong.seen, []);
+});
+
+test("the status page lists the last 20 refused requests, newest first", async (t) => {
+  const wrong = await upstream(t, WRONG);
+  const clock = { now: 0 };
+  const { base } = await startGate(t, wrong.url, () => clock.now);
+  for (let second = 1; second <= 21; second += 1) {
+    clock.now = second * 1000;
+    assert.equal((await chat(base)).status, 502);
+  }
+
+  const page = await (await fetch(`${base}/`)).text();
+  const times = [...page.matchAll(/<li>(\S+) dev server 88/g)].map((match) => match[1]);
+
+  assert.equal(times.length, 20);
+  assert.equal(times[0], "1970-01-01T00:00:21.000Z");
+  assert.equal(times[19], "1970-01-01T00:00:02.000Z");
 });
