@@ -10,8 +10,9 @@ import { getCollateralFromPcs } from "@phala/dcap-qvl";
 import { getTrustedRoot } from "@sigstore/tuf";
 import { attest } from "./attest.ts";
 import type { Trust } from "./evidence.ts";
-import { DEV_MODE, gate } from "./gate.ts";
+import { gate } from "./gate.ts";
 import { type Release, readDevRelease, readRelease, verifyBundle } from "./release.ts";
+import { DEV_MODE } from "./status.ts";
 
 const USAGE = `usage: verifygate-gateway --server https://HOST:PORT
          --bundle release.sigstore.json --identity URI [--allow-tcb STATUS]...

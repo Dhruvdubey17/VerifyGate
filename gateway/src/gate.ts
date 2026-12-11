@@ -7,8 +7,8 @@ import { pipeline } from "node:stream";
 import type { Evidence } from "./evidence.ts";
 import { pinnedAgent } from "./pin.ts";
 import type { Release } from "./release.ts";
+import { DEV_MODE } from "./status.ts";
 
-export const DEV_MODE = "DEV MODE: no hardware attestation";
 const MAX_BODY = 1024 * 1024;
 const RETRY_MS = 10_000;
 
