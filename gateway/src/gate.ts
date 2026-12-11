@@ -46,7 +46,7 @@ export function gate(
   };
   let pinned = attestAndPin();
 
-  // Every 502 is a prompt that wasn't sent, so it goes on the status page.
+  // Every 502 goes on the status page's list of refusals.
   const refuseAndRecord = (response: ServerResponse, reason: string): void => {
     status.refusals.unshift({ reason, at: new Date(now()) });
     status.refusals.length = Math.min(status.refusals.length, MAX_REFUSALS);
