@@ -135,7 +135,7 @@ In S1 to S3 the gateway refused every prompt and sent nothing. S3's server logs 
 
 ## Design decisions
 
-- The evidence travels in the server's TLS certificate (Gramine's RA-TLS) and the quote names the certificate's key. A separate attestation endpoint was rejected: a server could relay an honest enclave's quote and then serve the prompt from somewhere else. Binding the quote to the key and pinning the key means only the attested enclave can read the request.
+- The evidence travels in the server's TLS certificate (Gramine's RA-TLS) and the quote names the certificate's key. A separate attestation endpoint was rejected: a server could relay an honest enclave's quote and then serve the prompt from somewhere else. With the quote bound to the key and the key pinned, a request goes out only on a connection to the key the quote names.
 - The gateway pins MRENCLAVE, not MRSIGNER. MRENCLAVE is the hash of what the enclave loads and doesn't depend on who signed it, so the CI signing key is made in the run and thrown away.
 - The manifest fixes llama-server's arguments and environment and ignores arguments from outside. An operator who wants `--verbose` has to change the measurement, and the gateway refuses it.
 - The release is signed keyless from GitHub Actions through Sigstore, so the gateway pins a workflow identity instead of a long-lived key someone could lose. It requires an inclusion proof with a signed checkpoint; a log's promise of inclusion alone (which `@sigstore/verify` also accepts) is refused, since it doesn't show the entry is in the log.
