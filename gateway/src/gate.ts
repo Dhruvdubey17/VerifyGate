@@ -46,7 +46,8 @@ export function gate(
   };
   let pinned = attestAndPin();
 
-  const refuseUnverified = (response: ServerResponse, reason: string): void => {
+  // Every 502 is a prompt that wasn't sent, so it goes on the status page.
+  const refuseAndRecord = (response: ServerResponse, reason: string): void => {
     status.refusals.unshift({ reason, at: new Date(now()) });
     status.refusals.length = Math.min(status.refusals.length, MAX_REFUSALS);
     refuse(response, 502, reason);
@@ -84,18 +85,18 @@ export function gate(
       pinned = attestAndPin();
       current = await pinned;
     }
-    if (!current.ok) return refuseUnverified(response, current.reason);
+    if (!current.ok) return refuseAndRecord(response, current.reason);
     let answer = await send(server, current.agent, request, body).catch((error: Error) => error);
     // The server came back with a new key, for example after a restart: attest it once more.
     if (answer instanceof Error && answer.name === "PinMismatch") {
       log(`${answer.message}; attesting again`);
       pinned = attestAndPin();
       current = await pinned;
-      if (!current.ok) return refuseUnverified(response, current.reason);
+      if (!current.ok) return refuseAndRecord(response, current.reason);
       answer = await send(server, current.agent, request, body).catch((error: Error) => error);
     }
     if (answer instanceof Error) {
-      return refuseUnverified(response, `the server didn't answer: ${answer.message}`);
+      return refuseAndRecord(response, `the server didn't answer: ${answer.message}`);
     }
     response.writeHead(answer.statusCode ?? 502, answer.headers);
     // Piped as it arrives, so a streaming answer reaches the client chunk by chunk.
